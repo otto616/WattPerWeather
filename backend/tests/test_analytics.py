@@ -112,3 +112,22 @@ def test_county_quality_is_scoped_to_that_county(client, user, seeded):
     assert quality["complete"] is True
     other = client.get(f"/analytics/counties/01/weather?{PERIOD}", headers=user["headers"]).json()["data_quality"]
     assert other["coverage"]["weather"]["counties_without_data"] == ["01"]
+
+
+# ------------------------------------------------------------------ saturation
+def test_saturation_reference_ignores_one_extreme_county():
+    from wpw.api.services.analytics import saturation_reference
+
+    densities = [0.0] * 30 + [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 1000.0]
+    # The 90th percentile of the counties that have anything installed, not the maximum:
+    # a single outlier must not make every other county look empty.
+    assert saturation_reference(densities) == 9.0
+    assert saturation_reference([0.0, 0.0]) == 0.0
+    assert saturation_reference([]) == 0.0
+
+
+def test_saturation_is_clamped_to_one_for_the_most_built_up_counties(client, user, seeded):
+    response = client.get(f"/analytics/opportunity-ranking?technology=solar&{PERIOD}", headers=user["headers"])
+    items = {i["code"]: i for i in response.json()["items"]}
+    assert 0 <= items["33"]["saturation"]["solar"] <= 1
+    assert items["13"]["saturation"]["solar"] == 1.0

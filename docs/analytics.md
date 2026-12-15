@@ -86,7 +86,7 @@ counties are comparable.
 | wind | wind farms with status *in service* |
 | hydro | production register, last year (2023) |
 
-**Saturation** (0–1) = density / highest density in Catalonia.
+**Saturation** (0–1) = density / 90th percentile of the densities above zero, clamped to 1. The percentile (not the maximum) keeps one extreme county from making all the others look empty.
 
 **Opportunity** (0–1) = `potential × (1 − saturation)`. It is high only when the
 resource is good **and** little is built yet; it is low when the resource is poor

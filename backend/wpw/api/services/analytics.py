@@ -53,7 +53,7 @@ METRIC_HELP = {
     "potential": "0-1. Quality of the natural resource compared with the other counties (1 = best in Catalonia).",
     "installed_mw": "Megawatts already in service in the county.",
     "density_mw_km2": "Installed MW per km² of county area, so big and small counties are comparable.",
-    "saturation": "0-1. Installed density relative to the most built-up county (1 = most crowded).",
+    "saturation": "0-1. Installed density relative to the 90th percentile of the counties with capacity (1 = among the most crowded).",
     "opportunity": "0-1. potential × (1 − saturation). High = good resource and little built yet.",
     "pipeline_mw": "MW of projects still in process or authorised but not yet in service.",
 }
@@ -87,6 +87,17 @@ def normalise(values: dict[str, float | None], log: bool = False) -> dict[str, f
     span = high - low
     return {k: (None if k not in transformed else round((transformed[k] - low) / span, 4) if span else 0.5)
             for k in values}
+
+
+def saturation_reference(densities: list[float]) -> float:
+    """90th percentile of the densities above zero (0 if nothing is installed).
+
+    Dividing by the maximum would let a single extreme county make all the others
+    look empty; the 90th percentile keeps the scale meaningful and the few most
+    built-up counties are simply clamped to 1.
+    """
+    positive = sorted(d for d in densities if d > 0)
+    return positive[math.ceil(0.9 * len(positive)) - 1] if positive else 0.0
 
 
 def pearson(xs: list[float], ys: list[float]) -> float | None:
@@ -318,7 +329,7 @@ def score_table(session: Session, period: Period) -> tuple[list[dict], dict, dic
     potential = {t: normalise(raw[t], log=(t == "hydro")) for t in TECHNOLOGIES}
     density = {t: {c: installed.get(c, {}).get(t, 0.0) / county_map[c].area_km2 for c in county_map}
                for t in TECHNOLOGIES}
-    max_density = {t: max(density[t].values(), default=0) for t in TECHNOLOGIES}
+    reference = {t: saturation_reference(list(density[t].values())) for t in TECHNOLOGIES}
 
     rows = []
     for code, county in county_map.items():
@@ -327,7 +338,7 @@ def score_table(session: Session, period: Period) -> tuple[list[dict], dict, dic
                "potential": {}, "installed_mw": {}, "density_mw_km2": {}, "saturation": {}, "opportunity": {}}
         row["resource"].pop("days", None)
         for t in TECHNOLOGIES:
-            sat = density[t][code] / max_density[t] if max_density[t] else 0.0
+            sat = min(1.0, density[t][code] / reference[t]) if reference[t] else 0.0
             pot = potential[t][code]
             row["potential"][t] = pot
             row["installed_mw"][t] = round(installed.get(code, {}).get(t, 0.0), 3)
