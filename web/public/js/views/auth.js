@@ -1,5 +1,7 @@
-// Log in and register: the ambient diorama behind a single card.
-import { api, session } from "../api.js";
+// Entra i registra't: el diorama de fons i una sola targeta, amb la senyera a dalt.
+import { api, caDetail, session } from "../api.js";
+import { flagBand } from "../brand.js";
+import { icon } from "../icons.js";
 import { createScene } from "../scene.js";
 import { $, showError, toast } from "../ui.js";
 
@@ -13,11 +15,12 @@ async function shell(main, { title, lede, form, alt }) {
   main.innerHTML = `<section class="auth-screen">
     <div class="auth-stage" id="stage" aria-hidden="true"></div>
     <div class="panel auth-card">
+      ${flagBand()}
       <h1>${title}</h1><p class="lede">${lede}</p>
-      <form id="f">${form}<div id="err" role="alert"></div></form>
+      <form id="f" novalidate>${form}<div id="err" role="alert"></div></form>
       <p class="alt">${alt}</p>
     </div>
-    <div class="auth-ribbon"><span style="--c:#f2a619"><i></i>Solar</span><span style="--c:#12a38a"><i></i>Wind</span><span style="--c:#2d7dd2"><i></i>Small hydro</span></div>
+    <div class="auth-ribbon"><span style="--c:#f2a619">${icon("sun", 16)}Solar</span><span style="--c:#12a38a">${icon("wind", 16)}Eòlica</span><span style="--c:#2d7dd2">${icon("drop", 16)}Minihidràulica</span></div>
   </section>`;
   geojsonPromise ??= fetch("/data/comarques.geojson").then((r) => r.json());
   const geojson = await geojsonPromise;
@@ -30,52 +33,57 @@ async function shell(main, { title, lede, form, alt }) {
     glyphs[code] = TECHS[Math.floor(pseudo(code + 7) * 3)];
   });
   scene.setValues(values, { tech: "all", glyphs });
+  scene.setTimeOfDay("noon");
   const shift = window.innerWidth > 760 ? Math.min(520, window.innerWidth * 0.34) : 0;
-  scene.fit(false, shift);
+  scene.fit(false, shift, 1.25);
   main.cleanup = () => scene.destroy();
   return scene;
 }
 
+function submit(form, action) {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const button = form.querySelector("button.primary");
+    const data = Object.fromEntries(new FormData(form));
+    $("#err").innerHTML = "";
+    button.classList.add("is-loading");
+    try { await action(data); } catch (error) {
+      const fields = error.details?.map((d) => `${d.field}: ${caDetail(d.message)}`).join("; ");
+      showError(fields ? { message: fields } : error, $("#err"));
+      form.classList.remove("shake"); void form.offsetWidth; form.classList.add("shake");
+    } finally { button.classList.remove("is-loading"); }
+  });
+}
+
 export async function login(main) {
   await shell(main, {
-    title: "Where should Catalonia build next?",
-    lede: "Sun, wind and river data for all 43 counties, set against what is already built.",
-    form: `<label>E-mail<input name="email" type="email" required autocomplete="username"></label>
-      <label>Password<input name="password" type="password" required autocomplete="current-password"></label>
-      <button class="primary">Log in</button>`,
-    alt: 'New here? <a href="#/register">Create an account</a>',
+    title: "On convé construir ara a Catalunya?",
+    lede: "Sol, vent i rius de les 43 comarques, comparats amb el que ja hi ha construït.",
+    form: `<label>Correu electrònic<input name="email" type="email" required autocomplete="username"></label>
+      <label>Contrasenya<input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="primary">Entra${icon("arrow", 16)}</button>`,
+    alt: 'Encara no tens compte? <a href="#/register">Crea\'n un</a>',
   });
-  $("#f").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.target));
-    try {
-      session.set(await api.post("/auth/login", form, { auth: false }));
-      location.hash = "#/map";
-    } catch (error) { showError(error, $("#err")); }
+  submit($("#f"), async (form) => {
+    session.set(await api.post("/auth/login", form, { auth: false }));
+    location.hash = "#/map";
   });
 }
 
 export async function register(main) {
   await shell(main, {
-    title: "Create your account",
-    lede: "Explore the opportunity atlas and follow the counties you care about.",
-    form: `<label>Full name<input name="full_name" maxlength="120" autocomplete="name"></label>
-      <label>E-mail<input name="email" type="email" required autocomplete="username"></label>
-      <label>Password, 8+ characters with letters and digits<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
-      <button class="primary">Create account</button>`,
-    alt: 'Already registered? <a href="#/login">Log in</a>',
+    title: "Crea el teu compte",
+    lede: "Explora l'atles d'oportunitats i segueix les comarques que t'interessen.",
+    form: `<label>Nom complet<input name="full_name" maxlength="120" autocomplete="name"></label>
+      <label>Correu electrònic<input name="email" type="email" required autocomplete="username"></label>
+      <label>Contrasenya (8 caràcters o més, amb lletres i números)<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+      <button class="primary">Crea el compte${icon("arrow", 16)}</button>`,
+    alt: 'Ja tens compte? <a href="#/login">Entra</a>',
   });
-  $("#f").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.target));
-    try {
-      await api.post("/auth/register", form, { auth: false });
-      session.set(await api.post("/auth/login", { email: form.email, password: form.password }, { auth: false }));
-      toast("Welcome to WattPerWeather");
-      location.hash = "#/map";
-    } catch (error) {
-      const fields = error.details?.map((d) => `${d.field}: ${d.message}`).join("; ");
-      showError(fields ? { message: fields } : error, $("#err"));
-    }
+  submit($("#f"), async (form) => {
+    await api.post("/auth/register", form, { auth: false });
+    session.set(await api.post("/auth/login", { email: form.email, password: form.password }, { auth: false }));
+    toast("Et donem la benvinguda a WattPerWeather");
+    location.hash = "#/map";
   });
 }

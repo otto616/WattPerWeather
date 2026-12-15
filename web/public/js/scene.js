@@ -1,7 +1,9 @@
 // The Catalonia diorama: 43 extruded counties on a sea-and-land table, drawn in SVG,
 // with a draggable / zoomable camera. Used by the atlas (interactive) and the login (ambient).
+import { FRANCE, ISLANDS, PORTUGAL, SPAIN, ringOf } from "./geo.js";
+import { CITIES, RIVERS, WIND } from "./places.js";
 import {
-  NO_DATA_COLOUR, SLAB, WORLD, easeInOutCubic, easeOutExpo, iso, prepare, rampColour, shade, sidePaths, topPath,
+  NO_DATA_COLOUR, SLAB, plane, WORLD, easeInOutCubic, easeOutExpo, iso, prepare, rampColour, shade, sidePaths, topPath,
 } from "./iso.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -17,13 +19,6 @@ const BASE_H = 20;        // every county is at least this tall
 const RANGE_H = 250;      // extra height for a value of 1
 const NO_DATA_H = 8;
 const LAND_H = 12;
-
-// Rough coast of Gulf of Lion and the Valencian coast, to place the neighbouring land (lon, lat).
-const NEIGHBOUR_COAST = [
-  [4.45, 43.6], [3.9, 43.45], [3.45, 43.25], [3.1, 43.05], [3.03, 42.75], [3.17, 42.43], [3.05, 42.2],
-  [2.95, 41.95], [2.75, 41.7], [2.2, 41.35], [1.6, 41.2], [1.2, 41.08], [0.95, 40.95], [0.7, 40.55],
-  [0.4, 40.35], [0.0, 39.95], [-0.5, 39.7],
-];
 
 // ----------------------------------------------------------------- glyphs
 const GLYPHS = {
@@ -72,44 +67,55 @@ export function createScene(host, geojson, { interactive = true, ambient = false
   const camGroup = node("g", { class: "cam" }, svg);
   const cloudGroup = node("g", { class: "clouds" }, svg);
 
-  // --- table: sea, waves, neighbouring land
+  // --- table: sea, waves, the Iberian peninsula and France around Catalonia
   const world = node("g", { class: "world" }, camGroup);
-  const slabTop = [[SLAB.x0, SLAB.y0], [SLAB.x1, SLAB.y0], [SLAB.x1, SLAB.y1], [SLAB.x0, SLAB.y1]];
-  const ringPath = (pts, z) => `${pts.map(([x, y], i) => `${i ? "L" : "M"}${iso(x, y, z).map((v) => v.toFixed(1)).join(" ")}`).join("")}Z`;
-  node("path", { class: "slab-side a", d: `${ringPath([[SLAB.x0, SLAB.y1], [SLAB.x1, SLAB.y1]], 0).replace("Z", "")}L${iso(SLAB.x1, SLAB.y1, -SLAB.depth).map((v) => v.toFixed(1)).join(" ")}L${iso(SLAB.x0, SLAB.y1, -SLAB.depth).map((v) => v.toFixed(1)).join(" ")}Z` }, world);
-  node("path", { class: "slab-side b", d: `${ringPath([[SLAB.x1, SLAB.y1], [SLAB.x1, SLAB.y0]], 0).replace("Z", "")}L${iso(SLAB.x1, SLAB.y0, -SLAB.depth).map((v) => v.toFixed(1)).join(" ")}L${iso(SLAB.x1, SLAB.y1, -SLAB.depth).map((v) => v.toFixed(1)).join(" ")}Z` }, world);
-  node("path", { class: "sea", d: ringPath(slabTop, 0) }, world);
+  const p = (x, y, z = 0) => iso(x, y, z).map((v) => v.toFixed(1)).join(" ");
+  node("path", { class: "slab-side", d: `M${p(SLAB.x0, SLAB.y1)}L${p(SLAB.x1, SLAB.y1)}L${p(SLAB.x1, SLAB.y1, -SLAB.depth)}L${p(SLAB.x0, SLAB.y1, -SLAB.depth)}Z` }, world);
+  node("path", { class: "sea", d: `M${p(SLAB.x0, SLAB.y0)}L${p(SLAB.x1, SLAB.y0)}L${p(SLAB.x1, SLAB.y1)}L${p(SLAB.x0, SLAB.y1)}Z` }, world);
 
   const waves = node("g", { class: "waves" }, world);
   let seed = 7;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 110; i += 1) {
+  for (let i = 0; i < 320; i += 1) {
     const x = SLAB.x0 + rand() * (SLAB.x1 - SLAB.x0);
     const y = SLAB.y0 + rand() * (SLAB.y1 - SLAB.y0);
     const len = 70 + rand() * 90;
     const [x1, y1] = iso(x, y);
     const [x2, y2] = iso(x + len, y);
-    const path = node("path", { class: "wave", d: `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${((x1 + x2) / 2).toFixed(1)} ${(y1 - 7).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}` }, waves);
-    path.style.animationDelay = `${(-rand() * 6).toFixed(2)}s`;
+    const wave = node("path", { class: "wave", d: `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${((x1 + x2) / 2).toFixed(1)} ${(y1 - 6).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}` }, waves);
+    wave.style.animationDelay = `${(-rand() * 6).toFixed(2)}s`;
   }
 
-  const landPts = [[SLAB.x0, SLAB.y0], [SLAB.x1, SLAB.y0]];
-  // coast points converted with the same plane projection as the counties
-  const probe = prepare({ properties: {}, geometry: { type: "Polygon", coordinates: [[...NEIGHBOUR_COAST, NEIGHBOUR_COAST[0]]] } });
-  landPts.push(...probe.rings[0].pts, [SLAB.x0, SLAB.y1]);
-  const landRing = [{ pts: landPts, hole: false, sign: Math.sign(landPts.reduce((s, p, i) => s + p[0] * landPts[(i + 1) % landPts.length][1] - landPts[(i + 1) % landPts.length][0] * p[1], 0)) || 1 }];
-  const [landA, landB] = sidePaths(landRing, LAND_H);
-  node("path", { class: "land-side a", d: landA }, world);
-  node("path", { class: "land-side b", d: landB }, world);
-  node("path", { class: "land", d: topPath(landRing, LAND_H) }, world);
-  node("path", { class: "land-tex", d: topPath(landRing, LAND_H) }, world);
+  const LANDS = [
+    ["france", FRANCE, LAND_H, "França"], ["portugal", PORTUGAL, LAND_H, "Portugal"], ["spain", SPAIN, LAND_H + 4, "Espanya"],
+    ...Object.entries(ISLANDS).map(([name, pts]) => ["island", pts, LAND_H, name]),
+  ];
+  const landPaths = [];
+  LANDS.forEach(([kind, pts, height]) => {
+    const ring = ringOf(pts);
+    landPaths.push(topPath(ring, 0));
+    const [left, right] = sidePaths(ring, height);
+    const land = node("g", { class: `land ${kind}` }, world);
+    node("path", { class: "land-side a", d: left }, land);
+    node("path", { class: "land-side b", d: right }, land);
+    node("path", { class: "land-top", d: topPath(ring, height) }, land);
+    node("path", { class: "land-tex", d: topPath(ring, height) }, land);
+  });
+  // quiet geography labels (big, low contrast) so the neighbours read at a glance when zoomed out
+  [["Espanya", -2.9, 40.4, 150], ["Portugal", -8.2, 39.4, 90], ["França", 1.2, 44.1, 110], ["Mar Mediterrani", 2.6, 38.3, 90], ["Oceà Atlàntic", -10.1, 42.0, 70]].forEach(([text, lon, lat, size]) => {
+    const [x, y] = iso(...[(lon - 0.1) * Math.cos((41.7 * Math.PI) / 180) * 700, (42.9 - lat) * 700]);
+    const label = node("text", { class: "geo-label", x: x.toFixed(0), y: y.toFixed(0), "font-size": size, "text-anchor": "middle" }, world);
+    label.textContent = text;
+  });
 
   // --- counties
+  const shoreLayer = node("g", { class: "shore" }, world);
+  const shadowLayer = node("g", { class: "shadows" }, world);
   const layer = node("g", { class: "counties" }, world);
   const counties = geojson.features.map(prepare).sort((a, b) => a.depth - b.depth);
   const depthMin = counties[0].depth;
   const depthSpan = counties[counties.length - 1].depth - depthMin;
-  const state = { tech: "all", selected: null, hover: null, ambient, listeners: { select: [], hover: [], camera: [], update: [] } };
+  const state = { tech: "all", selected: null, hover: null, sun: { dx: 0, dy: 0.28 }, tod: "noon", ambient, listeners: { select: [], hover: [], camera: [], update: [] } };
 
   counties.forEach((county) => {
     county.group = node("g", { class: "county", "data-code": county.code, tabindex: interactive ? "0" : "-1",
@@ -124,6 +130,101 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     county.h = 0; county.drawn = -1; county.lift = 0; county.liftTarget = 0;
     county.from = 0; county.target = 0; county.t0 = 0; county.dur = 0; county.value = null; county.colour = NO_DATA_COLOUR;
   });
+
+  // ----- shore halo and drop shadows (static footprints, the shadow is offset by the tile height)
+  const flatPath = (c) => topPath(c.rings, 0);
+  counties.forEach((c) => {
+    c.shore = node("path", { class: "shore-halo", d: flatPath(c) }, shoreLayer);
+    c.shadow = node("path", { class: "shadow", d: flatPath(c) }, shadowLayer);
+  });
+
+  const inside = (c, x, y) => {
+    let hit = false;
+    for (const ring of c.rings) {
+      const pts = ring.pts;
+      for (let i = 0, j = pts.length - 1; i < pts.length; j = i, i += 1) {
+        const [xi, yi] = pts[i];
+        const [xj, yj] = pts[j];
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+      }
+    }
+    return hit;
+  };
+  const countyAt = (x, y) => counties.find((c) => inside(c, x, y)) || null;
+
+  // ----- rivers and wind streamlines: polylines split by county so every piece rides on its own tile
+  const lines = [];       // {county, path, pts:[[x,y]], lift}
+  function addLine(kind, pts, extra = {}) {
+    let run = null;
+    const flush = () => {
+      if (run && run.pts.length > 1) {
+        const path = node("path", { class: kind }, run.county.group);
+        Object.entries(extra.style || {}).forEach(([k, v]) => path.style.setProperty(k, v));
+        lines.push({ county: run.county, path, pts: run.pts, lift: extra.lift ?? 2 });
+        run.county.group.insertBefore(path, run.county.glyphs);
+      }
+      run = null;
+    };
+    pts.forEach(([x, y]) => {
+      const c = countyAt(x, y);
+      if (!c) { flush(); return; }
+      if (!run || run.county !== c) { const last = run?.pts.at(-1); flush(); run = { county: c, pts: last ? [last] : [] }; }
+      run.pts.push([x, y]);
+    });
+    flush();
+  }
+  const densify = (pts, step) => {
+    const out = [pts[0]];
+    for (let i = 1; i < pts.length; i += 1) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) / step));
+      for (let k = 1; k <= n; k += 1) out.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
+    }
+    return out;
+  };
+  RIVERS.forEach((river) => addLine("river", densify(river.pts.map(plane), 16), { style: { "--w": 2 + river.flow * 1.4 } }));
+
+  const windSeed = { v: 11 };
+  const wr = () => { windSeed.v = (windSeed.v * 16807) % 2147483647; return windSeed.v / 2147483647; };
+  for (let i = 0; i < 90; i += 1) {
+    const x = 60 + wr() * 1400;
+    const y = 20 + wr() * 1500;
+    if (!countyAt(x, y)) continue;
+    const phase = wr() * 6;
+    const pts = [];
+    for (let s = 0; s < 14; s += 1) {
+      const bend = Math.sin(s * 0.55 + phase) * 0.35;
+      pts.push([x + WIND.dx * s * 26 + bend * 18, y + WIND.dy * s * 26 - bend * 8]);
+    }
+    addLine("wind-line", pts, { lift: 30, style: { "--d": `${(wr() * -5).toFixed(2)}s`, "--len": `${(40 + wr() * 70).toFixed(0)}` } });
+  }
+
+  // ----- mini skylines on the main cities
+  const citySeed = { v: 5 };
+  const cr = () => { citySeed.v = (citySeed.v * 16807) % 2147483647; return citySeed.v / 2147483647; };
+  const cities = CITIES.map((city) => {
+    const [x, y] = plane(city.at);
+    const county = countyAt(x, y);
+    if (!county) return null;
+    const group = node("g", { class: "city" }, county.group);
+    county.group.insertBefore(group, county.glyphs);
+    const count = Math.round(3 + city.size * 4);
+    for (let i = 0; i < count; i += 1) {
+      const bx = (cr() - 0.5) * 22 * Math.sqrt(city.size);
+      const by = (cr() - 0.5) * 9 * Math.sqrt(city.size);
+      const w = 5 + cr() * 5;
+      const height = 7 + cr() * 20 * city.size ** 0.7;
+      const b = node("g", { class: "bld", transform: `translate(${bx.toFixed(1)} ${by.toFixed(1)})` }, group);
+      node("rect", { class: "bld-front", x: -w / 2, y: -height, width: w, height }, b);
+      node("path", { class: "bld-top", d: `M${-w / 2} ${-height}l${w * 0.35} ${-w * 0.3}h${w}l${-w * 0.35} ${w * 0.3}Z` }, b);
+      for (let wy = 3; wy < height - 2; wy += 4) node("rect", { class: "win", x: -w / 2 + 1.5, y: -height + wy, width: w - 3, height: 1.4 }, b);
+    }
+    const label = node("text", { class: "city-label", y: 12, "text-anchor": "middle" }, group);
+    label.textContent = city.name;
+    return { county, group, xy: [x, y] };
+  }).filter(Boolean);
+  const cityXY = (city) => city.xy;
 
   // --- camera
   const camera = { x: 0, y: 0, k: 0.6, vx: 0, vy: 0 };
@@ -186,8 +287,25 @@ export function createScene(host, geojson, { interactive = true, ambient = false
         c.glyphs.setAttribute("transform", `translate(${gx.toFixed(1)} ${gy.toFixed(1)})`);
         c.label.setAttribute("x", gx.toFixed(1));
         c.label.setAttribute("y", (gy + 34).toFixed(1));
+        c.shadow.setAttribute("transform", `translate(${(state.sun.dx * total).toFixed(1)} ${(state.sun.dy * total).toFixed(1)})`);
+        c.moved = true;
       }
     }
+
+    // rivers, wind and skylines follow the height of the tile they stand on
+    for (const l of lines) {
+      if (!l.county.moved && l.built) continue;
+      const z = l.county.drawn + l.lift;
+      l.path.setAttribute("d", l.pts.map(([x, y], i) => `${i ? "L" : "M"}${iso(x, y, z).map((v) => v.toFixed(1)).join(" ")}`).join(""));
+      l.built = true;
+    }
+    for (const city of cities) {
+      if (!city.county.moved && city.built) continue;
+      const c = city.county;
+      city.group.setAttribute("transform", `translate(${iso(...cityXY(city), c.drawn).map((v) => v.toFixed(1)).join(" ")})`);
+      city.built = true;
+    }
+    counties.forEach((c) => { c.moved = false; });
 
     // camera tween / inertia
     if (tween) {
@@ -218,7 +336,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
 
   function zoomAt(factor, cx, cy) {
     cancelMotion();
-    const k = Math.max(0.32, Math.min(3.2, camera.k * factor));
+    const k = Math.max(0.11, Math.min(3.2, camera.k * factor));
     const real = k / camera.k;
     camera.x = cx - (cx - camera.x) * real;
     camera.y = cy - (cy - camera.y) * real;
@@ -364,7 +482,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
 
   // --- clouds (parallax layer above the map)
   if (background) {
-    for (let i = 0; i < 12; i += 1) {
+    for (let i = 0; i < 28; i += 1) {
       const cx = rand() * WORLD.w * 1.1 - 200;
       const cy = rand() * WORLD.h * 0.9;
       const cloud = node("g", { class: "cloud", transform: `translate(${cx.toFixed(0)} ${cy.toFixed(0)})` }, cloudGroup);
@@ -377,12 +495,13 @@ export function createScene(host, geojson, { interactive = true, ambient = false
 
   // ----------------------------------------------------------------- public
   const api = {
-    svg, host, counties, camera, inset: 0,
+    svg, host, counties, camera, inset: 0, landPaths,
     on(event, fn) { state.listeners[event].push(fn); },
 
     /** values: {code: 0..1 | null}; glyphs: {code: "solar" | "wind" | "hydro"} */
     setValues(values, { tech = "all", glyphs = {}, animate = true } = {}) {
       state.tech = tech;
+      svg.dataset.tech = tech;
       const now = performance.now();
       counties.forEach((c) => {
         const value = values[c.code] ?? null;
@@ -452,6 +571,18 @@ export function createScene(host, geojson, { interactive = true, ambient = false
       if (animate) flyTo(target, 700); else { Object.assign(camera, target); clamp(); applyCamera(); emitCamera(); }
     },
     ambient(on) { state.ambient = on; schedule(); },
+
+    /** morning | noon | evening | night: sun direction (shadows), tint and lights */
+    setTimeOfDay(name) {
+      const suns = { morning: { dx: -0.55, dy: 0.2 }, noon: { dx: 0, dy: 0.26 }, evening: { dx: 0.6, dy: 0.2 }, night: { dx: 0, dy: 0 } };
+      state.tod = name;
+      state.sun = suns[name] || suns.noon;
+      ["morning", "noon", "evening", "night"].forEach((t) => svg.classList.toggle(`tod-${t}`, t === name));
+      host.dataset.tod = name;
+      counties.forEach((c) => { c.drawn = -1; });
+      schedule();
+    },
+    get timeOfDay() { return state.tod; },
     get selected() { return state.selected; },
     destroy() { cancelAnimationFrame(frame); host.replaceChildren(); host.classList.remove("scene-host"); },
   };

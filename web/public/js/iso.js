@@ -2,28 +2,30 @@
 // Everything here is pure (no DOM), so the scene code only wires it to SVG.
 
 // Plane: lon/lat -> pixels (equirectangular, corrected for the latitude of Catalonia).
-const K = 820;                       // px per degree of latitude
+const K = 700;                       // px per degree of latitude
 const LON0 = 0.1;
 const LAT1 = 42.9;
 const COS = Math.cos((41.7 * Math.PI) / 180);
 
 export const plane = ([lon, lat]) => [(lon - LON0) * COS * K, (LAT1 - lat) * K];
 
-// The "table" the territory stands on, in plane coordinates (much larger than Catalonia).
-export const SLAB = { x0: -720, y0: -760, x1: 2680, y1: 2640, depth: 70 };
+// The table the Iberian peninsula stands on, in plane coordinates (west to Portugal, east to the Balearics).
+const corner = (lon, lat) => plane([lon, lat]);
+const [SX0, SY0] = corner(-10.9, 44.7);
+const [SX1, SY1] = corner(4.9, 35.3);
+export const SLAB = { x0: SX0, y0: SY0, x1: SX1, y1: SY1, depth: 90 };
 
-// Isometric projection: east goes right-down, south goes left-down, z goes up.
-const SCALE = 0.78;
-const A = 0.866 * SCALE;
-const B = 0.5 * SCALE;
-const OX = -(SLAB.x0 - SLAB.y1) * A + 60;
-const OY = 420;
+// North stays up and south goes straight down the screen; the map is only tilted (like a table seen
+// from the south), and z goes up. Walls facing south are the only ones visible.
+const TILT = 0.6;
+const OX = -SLAB.x0 + 90;
+const OY = -SLAB.y0 * TILT + 520;
 
-export const iso = (x, y, z = 0) => [(x - y) * A + OX, (x + y) * B - z + OY];
+export const iso = (x, y, z = 0) => [x + OX, y * TILT - z + OY];
 
 export const WORLD = {
-  w: Math.ceil((SLAB.x1 - SLAB.y0) * A + OX + 60),
-  h: Math.ceil((SLAB.x1 + SLAB.y1) * B + OY + SLAB.depth + 60),
+  w: Math.ceil(SLAB.x1 - SLAB.x0 + 180),
+  h: Math.ceil((SLAB.y1 - SLAB.y0) * TILT + 520 + SLAB.depth + 90),
 };
 
 // ----------------------------------------------------------------- geometry
@@ -67,7 +69,7 @@ export function prepare(feature) {
     if (!entry.hole && (!best || entry.area > best.area)) best = entry;
   }));
   const [cx, cy] = centroid(best.pts);
-  return { code: feature.properties.code, name: feature.properties.name, rings, centre: [cx, cy], depth: cx + cy };
+  return { code: feature.properties.code, name: feature.properties.name, rings, centre: [cx, cy], depth: cy };
 }
 
 const fix = (n) => n.toFixed(1);
@@ -86,8 +88,8 @@ export function topPath(rings, h) {
 }
 
 /**
- * Visible side faces, split in two paths: faces looking south (left in the view) and
- * faces looking east (right). Only edges whose outward normal points to the camera are drawn.
+ * Visible side faces, split in two paths by how much they face east or west (two shades).
+ * Only edges whose outward normal points south, to the viewer, are drawn.
  */
 export function sidePaths(rings, h, z0 = 0) {
   let left = "";
@@ -100,13 +102,13 @@ export function sidePaths(rings, h, z0 = 0) {
       const q = ring.pts[(i + 1) % n];
       const nx = (q[1] - p[1]) * dir;
       const ny = -(q[0] - p[0]) * dir;
-      if (nx + ny <= 0) continue;
+      if (ny <= 0) continue;
       const [ax, ay] = iso(p[0], p[1], z0);
       const [bx, by] = iso(q[0], q[1], z0);
       const [cx, cy] = iso(q[0], q[1], h);
       const [ex, ey] = iso(p[0], p[1], h);
       const face = `M${fix(ax)} ${fix(ay)}L${fix(bx)} ${fix(by)}L${fix(cx)} ${fix(cy)}L${fix(ex)} ${fix(ey)}Z`;
-      if (Math.abs(ny) >= Math.abs(nx)) left += face; else right += face;
+      if (nx >= 0) right += face; else left += face;
     }
   }
   return [left, right];

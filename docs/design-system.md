@@ -1,14 +1,15 @@
-# Web design system
+# Web design system (interface in Catalan)
 
-**Idea.** Catalonia is a table-top diorama seen in isometric view. Every county is a tile whose
+**Idea.** Catalonia is raised, like a relief model, on top of a table-top diorama of the Iberian peninsula, seen from the south with north straight up (only a tilt, no rotation). Every county is a tile whose
 **height and colour are the score** (opportunity, resource or "already built"), so the map is also the chart.
-The logo is the same cube: its three faces are the three technologies.
+The logo is a senyera (nine stripes, five gold and four red) lying like a table with a wind turbine planted on it; the same nine stripes are the loader and the band on the login card.
 
 | Token | Value | Use |
 |---|---|---|
 | Ink | `#14232c` | text, active controls, the base of every surface |
 | Fog / Paper | `#edf1f1` / `#fafbfa` | page and panels |
-| Sol (solar) | `#f2a619` | solar, primary buttons, focus ring |
+| Gold / red (senyera) | `#fcdd09` / `#da121a` | brand: logo, primary buttons (gold with a red foot), loader |
+| Sol (solar) | `#f2a619` | solar data |
 | Vent (wind) | `#12a38a` | wind, positive states |
 | Aigua (hydro) | `#2d7dd2` | hydro, links |
 
@@ -30,3 +31,12 @@ hover lifts a tile, a click flies the camera to the county, buttons scale to 0.9
 
 **Files.** `iso.js` (projection, extrusion, colours), `scene.js` (SVG world and camera), `views/map.js`
 (atlas panels and data), `views/auth.js` (login and register over the ambient diorama).
+
+**Realism and life on the map** (`scene.js`, `places.js`, `geo.js`): drop shadows that follow the sun, shore halo, rivers that flow
+(Ebre, Segre, Ter, Llobregat...), wind streamlines from the north-west that appear in the wind view, mini skylines on the
+main cities, a time-of-day control (morning, noon, evening, night: shadow direction, tint, lit windows) and clouds with
+parallax. The peninsula, France and the islands are hand-drawn low-poly outlines (decorative); the 43 counties are real polygons.
+
+**Buttons and motion.** Segmented controls have a sliding thumb; primary buttons sweep a light on hover and press down;
+toasts, dialogs and the county card slide in and out; lists stagger in; screens cross-fade (View Transitions API).
+Everything respects `prefers-reduced-motion`.

@@ -2,9 +2,45 @@
 const BASE = "/api";
 const KEY = "wpw.session";
 
+// The API answers in English; the web shows these messages in Catalan.
+const CA_MESSAGES = [
+  [/Invalid e-mail or password/i, "Correu o contrasenya incorrectes."],
+  [/already exists/i, "Ja hi ha un compte amb aquest correu."],
+  [/Only an administrator/i, "Només un administrador pot fer això."],
+  [/Refresh token|Account disabled/i, "La sessió ha caducat. Torna a entrar."],
+  [/Too many|rate/i, "Massa peticions seguides. Espera uns segons i torna-ho a provar."],
+  [/Ingestion service unavailable/i, "El servei de càrrega no respon ara mateix. Les dades desades continuen disponibles."],
+  [/already in progress/i, "Ja hi ha una càrrega d'aquesta font en marxa."],
+];
+const CA_STATUS = {
+  400: "Hi ha dades que no són vàlides.", 401: "Cal entrar de nou.", 403: "No tens permís per fer això.",
+  404: "No s'ha trobat el que busques.", 409: "Aquesta acció entra en conflicte amb una altra de ja feta.",
+  429: "Massa peticions seguides. Espera uns segons.", 500: "Error intern. Torna-ho a provar d'aquí una estona.",
+  502: "El servei intern no respon bé ara mateix.", 503: "El servei no està disponible ara mateix.", 504: "El servei triga massa a respondre.",
+};
+const CA_DETAILS = [
+  [/at least (\d+) characters/i, (m) => `ha de tenir almenys ${m[1]} caràcters`],
+  [/valid email/i, () => "no és un correu electrònic vàlid"],
+  [/at least one letter and one digit/i, () => "ha de tenir almenys una lletra i un número"],
+  [/Field required/i, () => "és obligatori"],
+  [/at most (\d+) characters/i, (m) => `pot tenir com a màxim ${m[1]} caràcters`],
+];
+export function caDetail(message) {
+  for (const [re, fn] of CA_DETAILS) { const m = String(message).match(re); if (m) return fn(m); }
+  return message;
+}
+function caMessage(status, body) {
+  const original = body?.error?.message || "";
+  const hit = CA_MESSAGES.find(([re]) => re.test(original));
+  if (hit) return hit[1];
+  if (status === 400 && body?.error?.details?.length) return "Revisa els camps marcats.";
+  return CA_STATUS[status] || original || `Error ${status}`;
+}
+
 export class ApiError extends Error {
   constructor(status, body) {
-    super(body?.error?.message || `HTTP ${status}`);
+    super(caMessage(status, body));
+    this.original = body?.error?.message;
     this.status = status;
     this.code = body?.error?.code;
     this.details = body?.error?.details || [];

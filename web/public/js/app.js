@@ -1,6 +1,8 @@
-// WattPerWeather single-page app: hash router, navigation and session.
+// WattPerWeather single-page app: hash router, navigation and session (interface in Catalan).
 import { api, session } from "./api.js";
-import { $, destroyCharts, esc, showError } from "./ui.js";
+import { logoSvg } from "./brand.js";
+import { icon } from "./icons.js";
+import { $, destroyCharts, esc, loading, showError } from "./ui.js";
 import * as auth from "./views/auth.js";
 import * as atlas from "./views/map.js";
 import * as user from "./views/user.js";
@@ -21,18 +23,21 @@ const routes = [
   { path: /^#\/admin\/usage$/, view: admin.usage, admin: true },
 ];
 
+$(".brand").innerHTML = `${logoSvg(34)}<span class="wordmark">WattPerWeather</span>`;
+
 function renderChrome() {
   const current = session.get();
   const links = current ? [
-    ["#/map", "Atlas"], ["#/ranking", "Ranking"], ["#/pipeline", "Pipeline"], ["#/favorites", "My counties"],
-    ...(current.role === "admin" ? [["sep"], ["#/admin/users", "Users"], ["#/admin/etl", "Data & ETL"],
-      ["#/admin/raw", "Raw data"], ["#/admin/usage", "Usage"]] : []),
+    ["#/map", "Atles"], ["#/ranking", "Rànquing"], ["#/pipeline", "En tràmit"], ["#/favorites", "Preferides"],
+    ...(current.role === "admin" ? [["sep"], ["#/admin/users", "Usuaris"], ["#/admin/etl", "Càrregues"],
+      ["#/admin/raw", "Dades"], ["#/admin/usage", "Ús"]] : []),
   ] : [];
   $("#nav").innerHTML = links.map(([href, label]) => href === "sep" ? '<span class="sep"></span>'
     : `<a href="${href}" class="${location.hash.startsWith(href) ? "active" : ""}">${label}</a>`).join("");
   $("#session").innerHTML = current
-    ? `<a href="#/profile">My profile</a> <span class="badge">${esc(current.role)}</span> <button id="logout">Log out</button>`
-    : '<a href="#/login">Log in</a> <a href="#/register">Register</a>';
+    ? `<a href="#/profile">${icon("user", 16)} El meu perfil</a> <span class="badge">${current.role === "admin" ? "administrador" : "usuari"}</span>
+       <button id="logout" class="ghost">${icon("logout", 16)}<span class="lbl">Surt</span></button>`
+    : '<a href="#/login">Entra</a> <a href="#/register">Registra\'t</a>';
   $("#logout")?.addEventListener("click", logout);
 }
 
@@ -48,19 +53,38 @@ async function checkHealth() {
   try {
     const health = await fetch("/api/health").then((r) => r.json());
     const problems = [];
-    if (health.ingestion_service?.status !== "up") problems.push("the ingestion service is unavailable");
+    if (health.ingestion_service?.status !== "up") problems.push("el servei de càrrega no respon");
     Object.entries(health.sources || {}).forEach(([name, s]) => {
-      if (s.status === "failing") problems.push(`${name} is failing (circuit open)`);
-      if (s.status === "stale") problems.push(`${name} data is ${s.age_hours} h old`);
+      const label = name === "openmeteo" ? "Open-Meteo" : "ICAEN";
+      if (s.status === "failing") problems.push(`${label} falla (circuit obert)`);
+      if (s.status === "stale") problems.push(`les dades de ${label} tenen ${s.age_hours} h`);
     });
     banner.hidden = problems.length === 0;
     banner.className = "banner";
     banner.textContent = problems.length
-      ? `Degraded mode: ${problems.join("; ")}. Stored data is still shown, with its age.` : "";
+      ? `Mode degradat: ${problems.join("; ")}. Es mostren les dades desades, amb la seva antiguitat.` : "";
   } catch {
     banner.hidden = false;
     banner.className = "banner error";
-    banner.textContent = "The API cannot be reached right now.";
+    banner.textContent = "No es pot arribar a l'API ara mateix.";
+  }
+}
+
+async function render(match) {
+  const current = session.get();
+  destroyCharts();
+  const main = $("#main");
+  main.cleanup?.();                   // stop the previous view's animation loops
+  main.cleanup = null;
+  const isAtlas = match.r.view === atlas.mapView;
+  document.body.dataset.view = match.r.public ? "auth" : isAtlas ? "atlas" : "page";
+  renderChrome();
+  main.innerHTML = match.r.public || isAtlas ? "" : loading();
+  try {
+    await match.r.view(main, ...match.m.slice(1));
+  } catch (error) {
+    if (error.status === 401) { session.clear(); location.hash = "#/login"; return; }
+    showError(error, main);
   }
 }
 
@@ -71,19 +95,10 @@ async function route() {
   if (!match) { location.hash = "#/map"; return; }
   if (!match.r.public && !current) { location.hash = "#/login"; return; }
   if (match.r.admin && current?.role !== "admin") { location.hash = "#/map"; return; }
-  destroyCharts();
-  const main = $("#main");
-  main.cleanup?.();                   // stop the previous view's animation loops
-  main.cleanup = null;
-  document.body.dataset.view = match.r.public ? "auth" : match.r.view === atlas.mapView ? "atlas" : "page";
-  renderChrome();
-  main.innerHTML = match.r.public || match.r.view === atlas.mapView ? "" : '<p class="muted">Loading…</p>';
-  try {
-    await match.r.view(main, ...match.m.slice(1));
-  } catch (error) {
-    if (error.status === 401) { session.clear(); location.hash = "#/login"; return; }
-    showError(error, main);
-  }
+  // Cross-fade between screens where the browser supports it.
+  if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    await document.startViewTransition(() => render(match)).updateCallbackDone;
+  } else await render(match);
 }
 
 window.addEventListener("hashchange", route);

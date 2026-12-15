@@ -1,28 +1,37 @@
-// Atlas: the opportunity map as a huge draggable isometric diorama of Catalonia.
-// Tile height and colour = the chosen score; wind turbines, solar arrays and weirs mark the best technology.
+// Atles: el mapa d'oportunitats com un diorama isomètric arrossegable de la península, amb Catalunya aixecada.
+// Alçada i color de cada comarca = la puntuació triada; molins, plaques i preses marquen la millor tecnologia.
 import { api } from "../api.js";
-import { RAMPS, WORLD, iso, topPath } from "../iso.js";
+import { loaderHtml } from "../brand.js";
+import { icon } from "../icons.js";
+import { RAMPS, iso, topPath } from "../iso.js";
 import { createScene } from "../scene.js";
-import { $, esc, fmt, qualityBox } from "../ui.js";
+import { $, TECH_NAME, esc, fmt, qualityBox } from "../ui.js";
 
 const TECH = {
-  all: { label: "All three", colour: "#14232c" },
-  solar: { label: "Solar", colour: "#f2a619" },
-  wind: { label: "Wind", colour: "#12a38a" },
-  hydro: { label: "Hydro", colour: "#2d7dd2" },
+  all: { colour: "#14232c", icon: "all" },
+  solar: { colour: "#f2a619", icon: "sun" },
+  wind: { colour: "#12a38a", icon: "wind" },
+  hydro: { colour: "#2d7dd2", icon: "drop" },
 };
-const LAYERS = { opportunity: "Opportunity", potential: "Resource", saturation: "Already built" };
+const LAYERS = { opportunity: "Oportunitat", potential: "Recurs", saturation: "Ja construït" };
 const LAYER_HELP = {
-  opportunity: "Tall tiles: good resource and little built yet.",
-  potential: "Tall tiles: the strongest natural resource.",
-  saturation: "Tall tiles: the most crowded with installations.",
+  opportunity: "Com més alta la comarca, millor el cas per construir-hi: bon recurs i poc construït.",
+  potential: "Com més alta la comarca, més fort és el recurs natural (sol, vent o cabal).",
+  saturation: "Com més alta la comarca, més instal·lacions hi ha ja per quilòmetre quadrat.",
 };
-const PERIODS = { 365: "Last 12 months", 90: "Last 3 months", 30: "Last month" };
+const PERIODS = { 365: "Darrers 12 mesos", 90: "Darrers 3 mesos", 30: "Darrer mes" };
+const TIMES = [["morning", "Matí", "sunrise"], ["noon", "Migdia", "sun"], ["evening", "Tarda", "sunset"], ["night", "Nit", "moon"]];
 
-const settings = { tech: "all", layer: "opportunity", period: "365" };
+const settings = { tech: "all", layer: "opportunity", period: "365", time: "noon" };
 let geojsonPromise;
 
 const isoDate = (daysAgo) => new Date(Date.now() - daysAgo * 86400000).toISOString().slice(0, 10);
+const ordinal = (n) => `${n}${n === 1 ? "r" : n === 2 ? "n" : n === 3 ? "r" : n === 4 ? "t" : "è"}`;
+
+function bestTech(item) {
+  return ["solar", "wind", "hydro"].reduce((best, t) =>
+    ((item.opportunity?.[t] ?? -1) > (item.opportunity?.[best] ?? -1) ? t : best), "solar");
+}
 
 function valueOf(item, tech, layer) {
   if (!item) return null;
@@ -30,35 +39,29 @@ function valueOf(item, tech, layer) {
   return item[layer]?.[tech === "all" ? bestTech(item) : tech] ?? null;
 }
 
-const ordinal = (n) => `${n}${["th", "st", "nd", "rd"][(n % 100 >> 3) ^ 1 && n % 10 < 4 ? n % 10 : 0]}`;
-
-function bestTech(item) {
-  return ["solar", "wind", "hydro"].reduce((best, t) =>
-    ((item.opportunity?.[t] ?? -1) > (item.opportunity?.[best] ?? -1) ? t : best), "solar");
-}
-
 export async function mapView(main) {
   if (settings.layer !== "opportunity" && settings.tech === "all") settings.tech = "solar";
-  main.innerHTML = `<section class="atlas" aria-label="Opportunity atlas">
+  main.innerHTML = `<section class="atlas" aria-label="Atles d'oportunitats">
     <div class="atlas-stage scene-stage" id="stage" tabindex="0"
-      aria-label="Map of Catalonia. Drag to move, scroll or pinch to zoom, arrow keys to pan, plus and minus to zoom."></div>
-    <div class="atlas-loading" id="loading">Raising Catalonia…</div>
+      aria-label="Mapa de Catalunya. Arrossega per moure'l, roda o pessiga per fer zoom, fletxes per desplaçar-te, més i menys per fer zoom."></div>
+    <div class="atlas-loading" id="loading">${loaderHtml("Aixecant Catalunya…")}</div>
     <div class="panel atlas-intro" id="intro">
-      <button class="intro-toggle" id="itoggle" aria-expanded="true">Filters</button>
-      <h1>Where should Catalonia build next?</h1>
-      <p class="lede">Each tile is a county. The taller it stands, the stronger the case for building there.</p>
-      <div class="control"><span>Technology</span><div class="seg" id="seg-tech" role="group" aria-label="Technology"></div></div>
-      <div class="control"><span>Showing</span><div class="seg" id="seg-layer" role="group" aria-label="Score shown"></div></div>
-      <div class="control"><label>Data from<select id="period">${Object.entries(PERIODS).map(([k, v]) =>
+      <button class="intro-toggle ghost" id="itoggle" aria-expanded="true">${icon("sliders", 16)}Filtres</button>
+      <h1>On convé construir ara a Catalunya?</h1>
+      <p class="lede">Cada bloc és una comarca. Com més alt, més sentit té construir-hi energia renovable.</p>
+      <div class="control"><span>Tecnologia</span><div class="seg icons" id="seg-tech" role="group" aria-label="Tecnologia"></div></div>
+      <div class="control"><span>Mostra</span><div class="seg" id="seg-layer" role="group" aria-label="Puntuació mostrada"></div></div>
+      <div class="control"><label>Dades dels<select id="period">${Object.entries(PERIODS).map(([k, v]) =>
         `<option value="${k}" ${settings.period === k ? "selected" : ""}>${v}</option>`).join("")}</select></label></div>
       <p class="small muted" id="help" style="margin-top:12px"></p>
+      <div class="legend" id="legend"></div>
     </div>
-    <div class="panel atlas-rank"><h2>Best places <small id="rank-sub"></small></h2><ul class="rank-list" id="rank"></ul></div>
+    <div class="panel atlas-rank"><h2>Millors comarques <small id="rank-sub"></small></h2><ul class="rank-list" id="rank"></ul></div>
     <div class="panel atlas-quality" id="quality"></div>
-    <div class="panel atlas-legend" id="legend"></div>
     <div class="panel atlas-tools">
-      <div class="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button>
-        <button id="zfit" aria-label="Show all of Catalonia"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2L16 6V12L9 16L2 12V6Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button></div>
+      <div class="zoom"><button id="zin" aria-label="Apropa">${icon("plus")}</button><button id="zout" aria-label="Allunya">${icon("minus")}</button>
+        <button id="zfit" aria-label="Mostra tot Catalunya">${icon("fit")}</button></div>
+      <div class="tod seg" id="tod" role="group" aria-label="Hora del dia"></div>
       <div class="minimap" id="minimap" aria-hidden="true"></div>
     </div>
     <div class="panel atlas-drawer" id="drawer" hidden></div>
@@ -73,21 +76,31 @@ export async function mapView(main) {
   ]);
   const items = Object.fromEntries(ranking.items.map((i) => [i.code, i]));
   const scene = createScene(stage, geojson);
+  scene.setTimeOfDay(settings.time);
   main.cleanup = () => scene.destroy();
 
-  // ---- controls
+  // ---- controls (the white thumb of a segmented control slides to the chosen button)
   const segTech = $("#seg-tech");
   const segLayer = $("#seg-layer");
+  const segTod = $("#tod");
   const renderControls = () => {
-    segTech.innerHTML = Object.entries(TECH).map(([key, t]) =>
-      `<button data-tech="${key}" aria-pressed="${settings.tech === key}" ${key === "all" && settings.layer !== "opportunity" ? "disabled" : ""}>
-        <span class="pip"></span>${t.label}</button>`).join("");
-    segLayer.innerHTML = Object.entries(LAYERS).map(([key, label]) =>
-      `<button data-layer="${key}" aria-pressed="${settings.layer === key}">${label}</button>`).join("");
-    $("#help").textContent = `${LAYER_HELP[settings.layer]} Drag the map, scroll to zoom.`;
+    const techKeys = Object.keys(TECH);
+    segTech.style.setProperty("--n", techKeys.length);
+    segTech.style.setProperty("--i", techKeys.indexOf(settings.tech));
+    segTech.innerHTML = techKeys.map((key) => `<button data-tech="${key}" aria-pressed="${settings.tech === key}" title="${TECH_NAME[key]}"
+      ${key === "all" && settings.layer !== "opportunity" ? "disabled" : ""}>${icon(TECH[key].icon, 18)}<span>${key === "all" ? "Totes" : TECH_NAME[key].replace("Minihidràulica", "Hidro")}</span></button>`).join("");
+    const layerKeys = Object.keys(LAYERS);
+    segLayer.style.setProperty("--n", layerKeys.length);
+    segLayer.style.setProperty("--i", layerKeys.indexOf(settings.layer));
+    segLayer.innerHTML = layerKeys.map((key) => `<button data-layer="${key}" aria-pressed="${settings.layer === key}">${LAYERS[key]}</button>`).join("");
+    segTod.style.setProperty("--i", TIMES.findIndex(([k]) => k === settings.time));
+    segTod.innerHTML = TIMES.map(([key, label, ic]) => `<button data-time="${key}" aria-pressed="${settings.time === key}" title="${label}" aria-label="${label}">${icon(ic, 18)}</button>`).join("");
+    $("#help").textContent = `${LAYER_HELP[settings.layer]} Arrossega el mapa i fes zoom amb la roda.`;
   };
 
-  // ---- map state -> scene
+  // ---- estat del mapa -> escena
+  const current = (code) => valueOf(items[code], settings.tech, settings.layer);
+
   function paint(animate = true) {
     const values = {};
     const glyphs = {};
@@ -95,8 +108,8 @@ export async function mapView(main) {
       values[item.code] = valueOf(item, settings.tech, settings.layer);
       glyphs[item.code] = settings.tech === "all" ? bestTech(item) : settings.tech;
     });
-    // Heights and colours use the full range of the view (the best county is the tallest);
-    // the numbers in the tooltip and the panels stay the real 0-1 scores.
+    // Alçades i colors usen tot el rang de la vista (la millor comarca és la més alta);
+    // els números del cartell i dels panells són les puntuacions reals de 0 a 1.
     const top = Math.max(0.05, ...Object.values(values).filter((v) => v !== null));
     Object.keys(values).forEach((code) => { if (values[code] !== null) values[code] /= top; });
     scene.setValues(values, { tech: settings.tech, glyphs, animate });
@@ -105,14 +118,12 @@ export async function mapView(main) {
     renderDrawer(scene.selected);
   }
 
-  const current = (code) => valueOf(items[code], settings.tech, settings.layer);
-
   function renderRank() {
     const sorted = Object.values(items).filter((i) => current(i.code) !== null)
       .sort((a, b) => current(b.code) - current(a.code)).slice(0, 10);
-    $("#rank-sub").textContent = `${TECH[settings.tech].label.toLowerCase()} · ${LAYERS[settings.layer].toLowerCase()}`;
+    $("#rank-sub").textContent = `${TECH_NAME[settings.tech].toLowerCase()} · ${LAYERS[settings.layer].toLowerCase()}`;
     const colour = TECH[settings.tech].colour;
-    $("#rank").innerHTML = sorted.map((item, i) => `<li><button data-code="${item.code}" aria-current="${scene.selected === item.code}">
+    $("#rank").innerHTML = sorted.map((item, i) => `<li style="--i:${i}"><button data-code="${item.code}" aria-current="${scene.selected === item.code}">
       <span class="rank-n">${i + 1}</span><span class="rank-name">${esc(item.name)}</span>
       <span class="rank-bar" title="${fmt(current(item.code), 2)}"><i style="--v:${Math.round(current(item.code) * 100)}%;--c:${colour}"></i></span></button></li>`).join("");
   }
@@ -120,8 +131,8 @@ export async function mapView(main) {
   function renderLegend() {
     const stops = RAMPS[settings.tech];
     $("#legend").innerHTML = `<div class="legend-ramp"><div class="bar" style="--ramp:linear-gradient(90deg,${stops.join(",")})"></div>
-      <div class="ends"><span>Lowest</span><span>${esc(LAYERS[settings.layer])}</span><span>Best in Catalonia</span></div></div>
-      <div class="legend-key"><i style="--c:#d3dbd8"></i>No data</div>`;
+      <div class="ends"><span>Més baix</span><span>${esc(LAYERS[settings.layer])}</span><span>El millor de Catalunya</span></div></div>
+      <div class="legend-key"><i style="--c:#d3dbd8"></i>Sense dades</div>`;
   }
 
   function renderDrawer(code) {
@@ -133,22 +144,24 @@ export async function mapView(main) {
     const rank = Object.values(items).filter((i) => current(i.code) !== null)
       .sort((a, b) => current(b.code) - current(a.code)).findIndex((i) => i.code === code) + 1;
     drawer.innerHTML = `<div class="drawer-head"><div><h2>${esc(item.name)}</h2>
-        <span class="rank-badge">${rank ? `${ordinal(rank)} of 43 · ${TECH[settings.tech].label}, ${LAYERS[settings.layer].toLowerCase()}` : "No data for this view"}</span></div>
-        <button class="drawer-close" id="close" aria-label="Close">×</button></div>
-      <div class="tech-rows">${["solar", "wind", "hydro"].map((t) => `<div class="tech-row"><span>${TECH[t].label}</span>
+        <span class="rank-badge">${rank ? `${ordinal(rank)} de 43 · ${TECH_NAME[settings.tech]}, ${LAYERS[settings.layer].toLowerCase()}` : "Sense dades en aquesta vista"}</span></div>
+        <button class="drawer-close icon-btn ghost" id="close" aria-label="Tanca">${icon("close", 16)}</button></div>
+      <div class="tech-rows">${["solar", "wind", "hydro"].map((t) => `<div class="tech-row"><span>${icon(TECH[t].icon, 15)} ${t === "hydro" ? "Hidro" : TECH_NAME[t]}</span>
         <span class="bar"><i style="--v:${Math.round((item.opportunity?.[t] ?? 0) * 100)}%;--c:${TECH[t].colour}"></i></span>
         <b>${fmt(item.opportunity?.[t], 2)}</b></div>`).join("")}</div>
-      <div class="facts"><div class="fact"><b>${fmt(item.potential?.[focus], 2)}</b><span>${TECH[focus].label} resource</span></div>
-        <div class="fact"><b>${fmt(item.saturation?.[focus], 2)}</b><span>Already built</span></div>
-        <div class="fact"><b>${fmt(total, 0)} MW</b><span>Installed</span></div></div>
-      <div class="drawer-actions"><a href="#/county/${esc(code)}"><button class="primary" style="width:100%">Open ${esc(item.name)}</button></a></div>`;
+      <p class="small muted" style="margin:-4px 0 10px">Oportunitat per tecnologia, de 0 a 1.</p>
+      <div class="facts"><div class="fact"><b>${fmt(item.potential?.[focus], 2)}</b><span>Recurs ${TECH_NAME[focus].toLowerCase()}</span></div>
+        <div class="fact"><b>${fmt(item.saturation?.[focus], 2)}</b><span>Ja construït</span></div>
+        <div class="fact"><b>${fmt(total, 0)} MW</b><span>Instal·lats</span></div></div>
+      <div class="drawer-actions"><a href="#/county/${esc(code)}" style="flex:1"><button class="primary" style="width:100%">Obre ${esc(item.name)}${icon("arrow", 16)}</button></a></div>`;
     drawer.hidden = false;
   }
 
-  // ---- interactions
+  // ---- interaccions
   main.addEventListener("click", (event) => {
     const tech = event.target.closest("[data-tech]");
     const layer = event.target.closest("[data-layer]");
+    const time = event.target.closest("[data-time]");
     const row = event.target.closest("#rank button");
     if (tech && !tech.disabled) {
       settings.tech = tech.dataset.tech;
@@ -157,13 +170,17 @@ export async function mapView(main) {
       settings.layer = layer.dataset.layer;
       if (settings.layer !== "opportunity" && settings.tech === "all") settings.tech = "solar";
       renderControls(); paint();
+    } else if (time) {
+      settings.time = time.dataset.time;
+      scene.setTimeOfDay(settings.time);
+      renderControls();
     } else if (row) {
       scene.select(row.dataset.code);
-      scene.flyToCounty(row.dataset.code);
     } else if (event.target.closest("#close")) scene.select(null);
   });
   $("#period").addEventListener("change", (event) => {
     settings.period = event.target.value;
+    main.cleanup?.();
     mapView(main);
   });
   $("#zin").addEventListener("click", () => scene.zoomBy(1.3));
@@ -173,31 +190,36 @@ export async function mapView(main) {
   scene.on("select", (county) => { renderDrawer(county?.code); renderRank(); if (county) scene.flyToCounty(county.code, Math.max(scene.camera.k, 1.1)); });
 
   const tip = $("#tip");
+  const moveTip = (event) => {
+    const box = stage.getBoundingClientRect();
+    tip.style.left = `${event.clientX - box.left}px`;
+    tip.style.top = `${event.clientY - box.top}px`;
+  };
   scene.on("hover", (county, event) => {
     if (!county || !event) { tip.classList.remove("on"); return; }
     const value = current(county.code);
-    tip.innerHTML = `<b>${esc(county.name)}</b>${value === null ? "no data" : fmt(value, 2)}`;
+    tip.innerHTML = `<b>${esc(county.name)}</b>${value === null ? "sense dades" : fmt(value, 2)}`;
     tip.classList.add("on");
-    const box = stage.getBoundingClientRect();
-    tip.style.left = `${event.clientX - box.left}px`;
-    tip.style.top = `${event.clientY - box.top}px`;
+    moveTip(event);
   });
-  stage.addEventListener("pointermove", (event) => {
-    if (!tip.classList.contains("on")) return;
-    const box = stage.getBoundingClientRect();
-    tip.style.left = `${event.clientX - box.left}px`;
-    tip.style.top = `${event.clientY - box.top}px`;
-  });
+  stage.addEventListener("pointermove", (event) => { if (tip.classList.contains("on")) moveTip(event); });
 
   scene.on("camera", (camera) => {
     stage.firstElementChild.classList.toggle("show-labels", camera.k >= 0.95);
     drawMinimapView(camera);
   });
 
-  // ---- minimap
+  // ---- minimapa (Catalunya i el seu entorn; el rectangle taronja és el que veus)
   const mm = $("#minimap");
-  mm.innerHTML = `<svg viewBox="0 0 ${WORLD.w} ${WORLD.h}" preserveAspectRatio="xMidYMid meet">
-    <rect class="mm-sea" width="${WORLD.w}" height="${WORLD.h}" rx="40"/><g id="mm-c"></g><path class="mm-view" id="mm-v"/></svg>`;
+  const xs = [];
+  const ys = [];
+  scene.counties.forEach((c) => c.rings.forEach((r) => r.pts.forEach(([x, y]) => { const [sx, sy] = iso(x, y); xs.push(sx); ys.push(sy); })));
+  const bx0 = Math.min(...xs); const bx1 = Math.max(...xs); const by0 = Math.min(...ys); const by1 = Math.max(...ys);
+  const padX = (bx1 - bx0) * 0.9; const padY = (by1 - by0) * 0.9;
+  const MM = { x: bx0 - padX, y: by0 - padY * 0.8, w: bx1 - bx0 + 2 * padX, h: by1 - by0 + 1.7 * padY };
+  mm.innerHTML = `<svg viewBox="${MM.x} ${MM.y} ${MM.w} ${MM.h}" preserveAspectRatio="xMidYMid meet">
+    <rect class="mm-sea" x="${MM.x}" y="${MM.y}" width="${MM.w}" height="${MM.h}" rx="40"/>
+    ${scene.landPaths.map((d) => `<path class="mm-land" d="${d}"/>`).join("")}<g id="mm-c"></g><path class="mm-view" id="mm-v"/></svg>`;
   const mmCounties = {};
   scene.counties.forEach((c) => {
     const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -217,23 +239,25 @@ export async function mapView(main) {
   const mmMove = (event) => {
     const svg = mm.firstElementChild;
     const rect = svg.getBoundingClientRect();
-    const scale = Math.max(WORLD.w / rect.width, WORLD.h / rect.height);
-    const ox = (rect.width - WORLD.w / scale) / 2;
-    const oy = (rect.height - WORLD.h / scale) / 2;
-    scene.setCamera((event.clientX - rect.left - ox) * scale, (event.clientY - rect.top - oy) * scale);
+    const scale = Math.max(MM.w / rect.width, MM.h / rect.height);
+    const ox = (rect.width - MM.w / scale) / 2;
+    const oy = (rect.height - MM.h / scale) / 2;
+    scene.setCamera(MM.x + (event.clientX - rect.left - ox) * scale, MM.y + (event.clientY - rect.top - oy) * scale);
   };
   mm.addEventListener("pointerdown", (event) => { mm.setPointerCapture(event.pointerId); mmMove(event); mm.onpointermove = mmMove; });
   mm.addEventListener("pointerup", () => { mm.onpointermove = null; });
 
-  // ---- data quality
+  // ---- qualitat de les dades
   const quality = ranking.data_quality;
   const bad = !quality.complete;
-  $("#quality").innerHTML = `<span class="badge ${bad ? "warn" : "good"}">${bad ? "Data incomplete" : "Data complete"}</span>
-    <button id="qbtn" aria-expanded="false">About the data</button>`;
+  $("#quality").innerHTML = `<span class="badge ${bad ? "warn" : "good"}">${bad ? "Dades incompletes" : "Dades completes"}</span>
+    <button id="qbtn" class="ghost" aria-expanded="false">${icon("info", 15)}Sobre les dades</button>`;
   $("#qbtn").addEventListener("click", (event) => {
-    const open = event.currentTarget.getAttribute("aria-expanded") === "true";
-    event.currentTarget.setAttribute("aria-expanded", String(!open));
-    $(".quality-pop")?.remove();
+    const button = event.currentTarget;
+    const open = button.getAttribute("aria-expanded") === "true";
+    button.setAttribute("aria-expanded", String(!open));
+    const existing = $(".quality-pop");
+    if (existing) { existing.classList.add("leaving"); setTimeout(() => existing.remove(), 180); }
     if (!open) {
       const pop = document.createElement("div");
       pop.className = "quality-pop";
@@ -249,8 +273,7 @@ export async function mapView(main) {
 
   renderControls();
   paint(true);
-  scene.fit(false, 0, 1.45);
+  scene.fit(false, 0, 1.05);
   requestAnimationFrame(() => $("#loading").classList.add("done"));
-  // draw the whole territory once, then let the tiles rise
   drawMinimapView(scene.camera);
 }
