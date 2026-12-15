@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from wpw.api.deps import CurrentUser, current_user, get_db
 from wpw.api.errors import ApiError, error_responses
+from wpw.api.examples import ok
 from wpw.api.routers.analytics import cached_scores
 from wpw.api.schemas import FavoriteIn
 from wpw.api.services.analytics import default_period
@@ -27,7 +28,7 @@ def _favorite_out(fav: FavoriteCounty, county: County, row: dict | None) -> dict
             "opportunity": row["opportunity"] if row else None}
 
 
-@router.get("/favorites", responses=error_responses(401), summary="Counties I follow, with alert status")
+@router.get("/favorites", responses={**ok("favorites"), **error_responses(401)}, summary="Counties I follow, with alert status")
 def list_favorites(db: Session = Depends(get_db), user: CurrentUser = Depends(current_user)):
     """``alert_triggered`` is true when the chosen opportunity score of the county
     (last 365 days) is at or above the threshold the user set."""
@@ -37,7 +38,7 @@ def list_favorites(db: Session = Depends(get_db), user: CurrentUser = Depends(cu
     return {"items": [_favorite_out(f, c, rows.get(c.code)) for f, c in favorites]}
 
 
-@router.put("/favorites/{county_code}", responses=error_responses(400, 401, 404),
+@router.put("/favorites/{county_code}", responses={**ok("favorite"), **error_responses(400, 401, 404)},
             summary="Follow a county (or update the note / alert)")
 def put_favorite(county_code: str, body: FavoriteIn, db: Session = Depends(get_db),
                  user: CurrentUser = Depends(current_user)):

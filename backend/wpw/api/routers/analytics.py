@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from wpw.api.deps import CurrentUser, current_user, get_db
 from wpw.api.errors import ApiError, error_responses
+from wpw.api.examples import ok
 from wpw.api.services import analytics as svc
 from wpw.api.services.cache import analytics_cache
 from wpw.core.config import Settings, get_settings
@@ -76,7 +77,7 @@ def cached_quality(db: Session, settings: Settings, period: svc.Period | None, s
 
 
 # ----------------------------------------------------------- 1. weather only
-@router.get("/weather/ranking", responses=error_responses(400, 401),
+@router.get("/weather/ranking", responses={**ok("weather_ranking"), **error_responses(400, 401)},
             summary="Rank counties by a weather resource (Open-Meteo only)")
 def weather_ranking(
     metric: Literal["solar", "sunshine", "wind", "wind_speed", "hydro", "precipitation", "snowfall"] = "solar",
@@ -107,7 +108,7 @@ def weather_ranking(
                                            weather, river if metric == "hydro" else None)}
 
 
-@router.get("/counties/{code}/weather", responses=error_responses(400, 401, 404),
+@router.get("/counties/{code}/weather", responses={**ok("county_weather"), **error_responses(400, 401, 404)},
             summary="Weather and river history of one county (Open-Meteo only)")
 def county_weather(
     code: str,
@@ -145,7 +146,7 @@ def county_weather(
 
 
 # ------------------------------------------------------------- 2. combined
-@router.get("/potential-vs-installed", responses=error_responses(400, 401),
+@router.get("/potential-vs-installed", responses={**ok("potential_vs_installed"), **error_responses(400, 401)},
             summary="Natural potential against installed capacity, with their correlation (both sources)")
 def potential_vs_installed(
     technology: Technology = "solar",
@@ -176,7 +177,7 @@ def potential_vs_installed(
                                            river if technology == "hydro" else None)}
 
 
-@router.get("/opportunity-ranking", responses=error_responses(400, 401),
+@router.get("/opportunity-ranking", responses={**ok("opportunity_ranking"), **error_responses(400, 401)},
             summary="Counties ranked by opportunity = potential × (1 − saturation) (both sources)")
 def opportunity_ranking(
     technology: TechnologyOrAll = "all",
@@ -206,7 +207,7 @@ def opportunity_ranking(
             "data_quality": cached_quality(db, settings, period, svc.SOURCES, weather, river)}
 
 
-@router.get("/pipeline", responses=error_responses(400, 401),
+@router.get("/pipeline", responses={**ok("pipeline"), **error_responses(400, 401)},
             summary="Projects still in process against the natural potential (both sources)")
 def pipeline(
     technology: Literal["solar", "wind"] = "wind",
@@ -259,7 +260,7 @@ def pipeline(
             "data_quality": cached_quality(db, settings, period, svc.SOURCES, weather)}
 
 
-@router.get("/summary", responses=error_responses(400, 401),
+@router.get("/summary", responses={**ok("summary"), **error_responses(400, 401)},
             summary="Catalonia overview: totals, best and most crowded counties per technology (both sources)")
 def summary(
     top: int = Query(3, ge=1, le=10),
@@ -301,7 +302,7 @@ def summary(
             "data_quality": cached_quality(db, settings, period, svc.SOURCES, weather, river)}
 
 
-@router.get("/counties/{code}/profile", responses=error_responses(400, 401, 404),
+@router.get("/counties/{code}/profile", responses={**ok("county_profile"), **error_responses(400, 401, 404)},
             summary="Everything about one county: resources, scores, ranks, capacity trend, projects (both sources)")
 def county_profile(
     code: str,

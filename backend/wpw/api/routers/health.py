@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from wpw.api.deps import get_db
 from wpw.api.errors import ApiError
+from wpw.api.examples import ok
 from wpw.api.services.analytics import source_freshness
 from wpw.core.config import Settings, get_settings
 from wpw.core.db import ping
@@ -15,7 +16,7 @@ from wpw.core.db import ping
 router = APIRouter(tags=["health"])
 
 
-@router.get("/health", summary="Status of the database, the ingestion service and each external source")
+@router.get("/health", responses=ok("health"), summary="Status of the database, the ingestion service and each external source")
 def health(request: Request, settings: Settings = Depends(get_settings), db: Session = Depends(get_db)):
     """``status``: ``ok`` (everything fine), ``degraded`` (the API answers with
     stored data, but the ingestion service or a source has a problem) or

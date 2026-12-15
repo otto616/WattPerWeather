@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from wpw.api.deps import CurrentUser, get_db, require_admin
 from wpw.api.errors import ApiError, error_responses
+from wpw.api.examples import ok
 from wpw.api.grpc_client import IngestionClient
 from wpw.core.db import iso
 from wpw.core.models import EtlRun
@@ -39,7 +40,7 @@ def run_from_db(run: EtlRun) -> dict:
             "details": run.details}
 
 
-@router.post("/{source}/run", status_code=202, responses=error_responses(400, 401, 403, 409, 503, 504),
+@router.post("/{source}/run", status_code=202, responses={**ok("etl_run_started", 202), **error_responses(400, 401, 403, 409, 503, 504)},
              summary="Start a run of the ETL of a source (returns 202 with the run id)")
 def start_run(
     source: Source,
@@ -55,7 +56,7 @@ def start_run(
     return JSONResponse(run, status_code=202, headers={"Location": f"/etl/runs/{run['run_id']}"})
 
 
-@router.get("/{source}/results", responses=error_responses(400, 401, 403, 404),
+@router.get("/{source}/results", responses={**ok("etl_run"), **error_responses(400, 401, 403, 404)},
             summary="Result of the last run of a source")
 def last_result(
     source: Source,
@@ -76,7 +77,7 @@ def last_result(
     return {**run_from_db(run), "served_from": "database"}
 
 
-@router.get("/{source}/history", responses=error_responses(400, 401, 403),
+@router.get("/{source}/history", responses={**ok("etl_history"), **error_responses(400, 401, 403)},
             summary="Paginated log of all runs of a source")
 def history(
     source: Source,
@@ -95,7 +96,7 @@ def history(
             "pagination": {"page": page, "limit": limit, "total": total, "pages": math.ceil(total / limit)}}
 
 
-@router.get("/runs/{run_id}", responses=error_responses(401, 403, 404),
+@router.get("/runs/{run_id}", responses={**ok("etl_run"), **error_responses(401, 403, 404)},
             summary="State of one run")
 def get_run(run_id: str, db: Session = Depends(get_db), client: IngestionClient = Depends(ingestion),
             _: CurrentUser = Depends(require_admin)):
@@ -110,7 +111,7 @@ def get_run(run_id: str, db: Session = Depends(get_db), client: IngestionClient 
     return {**run_from_db(run), "served_from": "database"}
 
 
-@router.get("/runs/{run_id}/events", responses=error_responses(401, 403, 404, 503),
+@router.get("/runs/{run_id}/events", response_class=StreamingResponse, responses={**ok("etl_events", media_type="text/event-stream"), **error_responses(401, 403, 404, 503)},
             summary="Live progress of a run (Server-Sent Events relayed from gRPC WatchRun)")
 def run_events(run_id: str, client: IngestionClient = Depends(ingestion), _: CurrentUser = Depends(require_admin)):
     """``text/event-stream``; each ``data:`` line is a JSON RunEvent. The stream

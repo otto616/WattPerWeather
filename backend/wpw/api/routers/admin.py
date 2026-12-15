@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from wpw.api.deps import CurrentUser, get_db, require_admin
 from wpw.api.errors import ApiError, error_responses
+from wpw.api.examples import ok
 from wpw.api.services.cache import analytics_cache
 from wpw.core.db import iso
 from wpw.core.models import CapacityAggregate, EnergyProject, RequestLog, RiverDischargeDaily, User, WeatherDaily
@@ -35,7 +36,7 @@ def _row(obj) -> dict:
     return out
 
 
-@router.get("/raw/{dataset}", responses=error_responses(400, 401, 403),
+@router.get("/raw/{dataset}", responses={**ok("admin_raw"), **error_responses(400, 401, 403)},
             summary="Browse the stored data of each source (admin only)")
 def raw_data(
     dataset: Literal["weather_daily", "river_discharge_daily", "energy_projects", "capacity_aggregates"],
@@ -72,7 +73,7 @@ def raw_data(
             "pagination": {"page": page, "limit": limit, "total": total, "pages": math.ceil(total / limit)}}
 
 
-@router.get("/usage", responses=error_responses(400, 401, 403),
+@router.get("/usage", responses={**ok("admin_usage"), **error_responses(400, 401, 403)},
             summary="Platform usage: requests per endpoint and per user, error rates, latency (admin only)")
 def usage(
     hours: int = Query(24, ge=1, le=24 * 30),

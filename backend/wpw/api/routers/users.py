@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from wpw.api.deps import CurrentUser, current_user, get_db, require_admin
 from wpw.api.errors import ApiError, error_responses
+from wpw.api.examples import ok
 from wpw.api.schemas import RoleUpdate, UserOut, UserPage, UserUpdate
 from wpw.api.security import hash_password, verify_password
 from wpw.core.db import utcnow
@@ -35,7 +36,7 @@ def _revoke_tokens(db: Session, user_id: int) -> None:
                .values(revoked_at=utcnow()))
 
 
-@router.get("", response_model=UserPage, responses=error_responses(400, 401, 403),
+@router.get("", response_model=UserPage, responses={**ok("users"), **error_responses(400, 401, 403)},
             summary="Paginated list of users, filter by role (admin only)")
 def list_users(
     page: int = Query(1, ge=1),
