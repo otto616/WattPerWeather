@@ -37,3 +37,8 @@ def init_db(session: Session) -> None:
     if session.query(RiverPoint).count() == 0:
         session.add_all(RiverPoint(zone_code=p.zone_code, name=p.name, lat=p.lat, lon=p.lon) for p in RIVER_POINTS)
     session.commit()
+
+
+def get_session_factory() -> sessionmaker[Session]:
+    """Dependència que dóna la factoria de sessions (els treballs en segon pla en necessiten una pròpia)."""
+    return get_sessionmaker()
