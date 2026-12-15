@@ -2,6 +2,7 @@
 import math
 from collections import defaultdict
 from datetime import date, timedelta
+from functools import cached_property
 
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -20,8 +21,11 @@ def _p90(values: list[float]) -> float:
 class Analytics:
     def __init__(self, session: Session):
         self.s = session
-        self.zones: dict[str, Zone] = {z.code: z for z in session.query(Zone).order_by(Zone.code)}
         self._discharge: dict[str, dict[int, dict[date, float]]] | None = None
+
+    @cached_property
+    def zones(self) -> dict[str, Zone]:
+        return {z.code: z for z in self.s.query(Zone).order_by(Zone.code)}
 
     # ---- recurs (Open-Meteo) --------------------------------------------------------------
     def _hydro_series(self) -> dict[str, dict[int, dict[date, float]]]:

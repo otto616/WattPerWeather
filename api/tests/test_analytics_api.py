@@ -128,3 +128,28 @@ def test_unknown_county_is_404(api):
     r = api.get("/analytics/zones/atlantida/timeseries",
                 params={"from": "2026-12-14", "to": "2026-12-15", "tech": "solar"})
     assert r.status_code == 404
+
+
+def test_results_are_cached_until_an_etl_finishes(api, session, monkeypatch):
+    from sqlalchemy.orm import sessionmaker
+    from app.db.session import get_session_factory
+    from app.etl import runner
+    from app.etl.result import EtlResult
+
+    params = {"date": "2026-12-15", "tech": "solar"}
+    assert _codes(api.get("/analytics/ranking", params=params).json())[0] == "noguera"
+
+    session.query(WeatherDaily).filter_by(zone_code="noguera", day=D).update({"solar_kwh_m2": 0.7})
+    session.commit()
+    # encara en memòria cau: la dada nova no es veu
+    assert _codes(api.get("/analytics/ranking", params=params).json())[0] == "noguera"
+
+    app.dependency_overrides[get_session_factory] = lambda: sessionmaker(bind=session.get_bind(), expire_on_commit=False)
+    monkeypatch.setitem(runner.SOURCES, "openmeteo", lambda s, c: EtlResult(fetched=1, stored=1))
+    api.post("/etl/openmeteo/run")  # un ETL correcte buida la memòria cau
+    assert _codes(api.get("/analytics/ranking", params=params).json())[0] != "noguera"
+
+
+def test_a_failed_validation_is_not_cached_as_a_result(api):
+    r = api.get("/analytics/zones/atlantida/potential-vs-installed", params={"date": "2026-12-15", "tech": "solar"})
+    assert r.status_code == 404

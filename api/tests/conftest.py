@@ -15,3 +15,12 @@ def session():
     with sessionmaker(bind=engine, expire_on_commit=False)() as s:
         init_db(s)
         yield s
+
+
+@pytest.fixture(autouse=True)
+def _clean_analytics_cache():
+    """Cada prova comença amb la memòria cau buida (si no, es contaminarien entre elles)."""
+    from app.analytics.cache import cache
+    cache.clear()
+    yield
+    cache.clear()

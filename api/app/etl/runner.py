@@ -8,6 +8,7 @@ import httpx
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.analytics.cache import cache
 from app.db.models import EtlRun
 from app.etl.generalitat import run_generalitat
 from app.etl.openmeteo import run_openmeteo
@@ -66,6 +67,7 @@ def execute_run(run_id: int, source: str, session_factory: sessionmaker) -> None
             run.status = "success"
             run.fetched, run.stored = result.fetched, result.stored
             run.error = "; ".join(result.errors)[:2000] or None
+            cache.clear()  # les dades han canviat: els resultats guardats ja no valen
         except Exception as exc:  # noqa: BLE001 - cal capturar-ho tot i registrar-ho
             session.rollback()
             run = session.get(EtlRun, run_id)
