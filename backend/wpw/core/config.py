@@ -5,8 +5,12 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+
+
+DEFAULT_SECRETS = {"change-me-in-env", "change-me-internal-token", "change-me-to-a-long-random-string",
+                   "change-me-to-another-long-random-string"}  # code defaults and the .env.example placeholders
 
 
 class Settings(BaseSettings):
@@ -58,6 +62,9 @@ class Settings(BaseSettings):
     openmeteo_forecast_days: int = 7
     run_on_startup: bool = True
 
+    # Usage statistics (request_log) are kept this many days
+    request_log_retention_days: int = 30
+
     # Staleness thresholds used to warn users about old data
     openmeteo_stale_hours: int = 30
     icaen_stale_hours: int = 72
@@ -65,6 +72,15 @@ class Settings(BaseSettings):
     # Analytics cache (N2 improvement; set false to measure the baseline)
     analytics_cache_enabled: bool = True
     analytics_cache_ttl_seconds: int = 300
+
+    @model_validator(mode="after")
+    def refuse_default_secrets_in_production(self):
+        """The defaults exist so that local runs and tests work; a real deployment must set its own."""
+        if self.environment.lower() == "production":
+            for name in ("jwt_secret", "internal_grpc_token"):
+                if getattr(self, name) in DEFAULT_SECRETS:
+                    raise ValueError(f"{name.upper()} still has its default secret; set it in the environment")
+        return self
 
     @field_validator("cors_origins", mode="before")
     @classmethod

@@ -25,4 +25,4 @@ RUN useradd --system --uid 10001 app && chown -R app /app
 USER app
 
 EXPOSE 8000 50051
-CMD ["sh", "-c", "uvicorn --factory wpw.api.main:create_app --host 0.0.0.0 --port 8000 --workers ${API_WORKERS:-2} --no-access-log"]
+CMD ["sh", "-c", "uvicorn --factory wpw.api.main:create_app --host 0.0.0.0 --port 8000 --workers ${API_WORKERS:-2} --no-access-log --proxy-headers --forwarded-allow-ips 172.16.0.0/12,10.0.0.0/8,192.168.0.0/16"]

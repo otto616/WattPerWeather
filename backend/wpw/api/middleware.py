@@ -10,12 +10,13 @@ import logging
 import threading
 import time
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Request
-from sqlalchemy import insert
+from sqlalchemy import delete, insert
 
-from wpw.core.db import session_scope
+from wpw.core.config import get_settings
+from wpw.core.db import session_scope, utcnow
 from wpw.core.logging import request_id_var
 from wpw.core.models import RequestLog
 
@@ -51,8 +52,15 @@ class UsageRecorder:
 
     def start(self) -> None:
         def loop():
+            next_purge = time.monotonic()
             while not self._stop.wait(self._flush_seconds):
                 self.flush()
+                if time.monotonic() >= next_purge:  # keep the usage table bounded
+                    next_purge = time.monotonic() + PURGE_EVERY_SECONDS
+                    try:
+                        purge_request_log(get_settings().request_log_retention_days)
+                    except Exception:
+                        logger.warning("usage purge failed", exc_info=True)
 
         self._thread = threading.Thread(target=loop, name="usage-flusher", daemon=True)
         self._thread.start()
@@ -62,6 +70,14 @@ class UsageRecorder:
         self.flush()
 
 
+def purge_request_log(retention_days: int) -> int:
+    """Delete usage rows older than the retention window; returns how many were removed."""
+    cutoff = utcnow() - timedelta(days=retention_days)
+    with session_scope() as session:
+        return session.execute(delete(RequestLog).where(RequestLog.ts < cutoff)).rowcount or 0
+
+
+PURGE_EVERY_SECONDS = 6 * 3600
 usage_recorder = UsageRecorder()
 
 
