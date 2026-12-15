@@ -178,3 +178,23 @@ Va molt just: si alguna cosa no hi cap, ho diem aviat i decidim què es retalla 
 - Una sola comanda per arrencar el projecte.
 
 El pla tècnic detallat de l'Otto és a `docs/superpowers/plans/2026-12-15-wattperweather-thursday.md`.
+
+---
+
+## 10. Estat de la part de l'Otto (dimarts 15, vespre)
+
+**Fet i amb proves (72 passant):** esquelet, models, taula de **43 comarques** (el Lluçanès s'ha afegit: les dades de la Generalitat el tenen), client HTTP amb reintents, ETL d'Open-Meteo i de la Generalitat, executor i planificador, endpoints `/etl/*`, els 6 endpoints analítics amb `data_quality`, prova de càrrega amb una millora (memòria cau) i exemples d'OpenAPI.
+
+**Provat amb dades reals** (les dues APIs de veritat, sobre PostgreSQL i SQLite): els dos ETL acaben bé i els rànquings tenen sentit.
+
+**Perquè ho puguis fer servir, Unai:**
+- Arrenca l'API: `docker compose up` i obre `http://localhost:8000/docs`. Allà hi ha tots els endpoints amb exemples de resposta.
+- Carrega dades: `curl -X POST http://localhost:8000/etl/openmeteo/run` i `.../generalitat/run` (tarden uns segons). Abans de res el mapa no tindrà dades.
+- Els codis de comarca són *slugs* (`segria`, `val-d-aran`, `llucanes`...). El centroide i l'àrea de cadascuna és a `api/app/data/zones.py`.
+
+**Coses que has de saber:**
+- ⚠️ **Ara mateix `/etl/*` i `/analytics/*` NO estan protegits**: `require_admin` i `require_user` (`api/app/deps.py`) són *stubs* que deixen passar tothom. Fins que no feu la U2, no exposeu el servei fora de la vostra màquina.
+- Els errors 404 de l'ETL surten amb el format per defecte de FastAPI (`{"detail": ...}`) fins que no feu el format d'error únic de la U3.
+- El rànquing de la comarca depèn de la data: l'API té dades de 7 dies enrere fins a 7 endavant. Fes servir la data d'avui.
+- **Docker a la màquina de l'Otto no pot aturar contenidors** (`permission denied`, sembla el Docker *snap* amb AppArmor). A la teva màquina probablement funcionarà bé.
+- A la web, enllaça el mapa amb `GET /analytics/opportunity-ranking?date=...&tech=solar|wind|hydro`. Cada fila porta `zone`, `resource_index`, `saturation` i `opportunity`.
