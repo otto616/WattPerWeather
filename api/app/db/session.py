@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import get_settings
 from app.data.zones import RIVER_POINTS, ZONES
-from app.db.models import Base, RiverPoint, Zone
+from app.db.models import Base, RiverDischarge, RiverPoint, Zone
 
 
 @lru_cache
@@ -37,9 +37,20 @@ def init_db(session: Session) -> None:
         for z in ZONES if z.code not in existing
     )
     session.flush()
-    if session.query(RiverPoint).count() == 0:
-        session.add_all(RiverPoint(zone_code=p.zone_code, name=p.name, lat=p.lat, lon=p.lon) for p in RIVER_POINTS)
+    _sync_river_points(session)
     session.commit()
+
+
+def _sync_river_points(session: Session) -> None:
+    """Si els punts de riu han canviat, es refan (i es buiden els cabals vells: el proper ETL els recarrega)."""
+    wanted = {(p.zone_code, p.name, p.lat, p.lon) for p in RIVER_POINTS}
+    current = {(p.zone_code, p.name, p.lat, p.lon) for p in session.query(RiverPoint)}
+    if wanted == current:
+        return
+    session.query(RiverDischarge).delete()
+    session.query(RiverPoint).delete()
+    session.add_all(RiverPoint(zone_code=z, name=n, lat=la, lon=lo) for z, n, la, lo in sorted(wanted))
+    session.flush()
 
 
 def get_session_factory() -> sessionmaker[Session]:

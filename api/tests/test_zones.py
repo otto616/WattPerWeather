@@ -38,3 +38,25 @@ def test_init_db_adds_zones_missing_from_an_existing_database(session):
     init_db(session)
     assert session.query(Zone).filter_by(code="llucanes").count() == 1
     assert session.query(Zone).count() == 43
+
+
+def test_river_points_are_inside_catalonia_and_unique():
+    for p in RIVER_POINTS:
+        assert 40.5 <= p.lat <= 42.9 and 0.1 <= p.lon <= 3.4, p
+    assert len({(p.zone_code, p.name) for p in RIVER_POINTS}) == len(RIVER_POINTS)
+
+
+def test_init_db_syncs_river_points_that_changed_and_drops_their_stale_discharge(session):
+    from datetime import date
+    from app.db.models import RiverDischarge, RiverPoint
+    from app.db.session import init_db
+    point = session.query(RiverPoint).first()
+    point.lat = 0.0                      # un punt antic, amb coordenades velles
+    session.add(RiverDischarge(point_id=point.id, day=date(2026, 1, 1), m3s=1.0))
+    session.commit()
+
+    init_db(session)
+
+    assert session.query(RiverPoint).filter(RiverPoint.lat == 0.0).count() == 0
+    assert session.query(RiverPoint).count() == len(RIVER_POINTS)
+    assert session.query(RiverDischarge).count() == 0   # es tornarà a carregar amb el proper ETL

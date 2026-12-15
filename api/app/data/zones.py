@@ -61,22 +61,24 @@ ZONES: list[ZoneSeed] = [
 ]
 
 # Punts sobre rius reals (el cabal només té sentit si el punt cau sobre un riu).
+# La graella de l'API de cabals és de 0,05 graus (uns 5 km): les coordenades són la cel·la
+# veïna amb més cabal, comprovada amb dades reals, i són aproximades.
 RIVER_POINTS: list[RiverSeed] = [
     RiverSeed("segria", "Segre a Lleida", 41.62, 0.62),
     RiverSeed("alt-urgell", "Segre a la Seu d'Urgell", 42.36, 1.46),
-    RiverSeed("noguera", "Segre a Balaguer", 41.79, 0.81),
-    RiverSeed("pallars-sobira", "Noguera Pallaresa a Sort", 42.41, 1.13),
+    RiverSeed("noguera", "Segre prop de Balaguer", 41.725, 0.725),
+    RiverSeed("pallars-sobira", "Noguera Pallaresa entre Sort i Gerri", 42.375, 1.025),
     RiverSeed("pallars-jussa", "Noguera Pallaresa a Talarn", 42.18, 0.89),
-    RiverSeed("alta-ribagorca", "Noguera Ribagorçana al Pont de Suert", 42.41, 0.74),
-    RiverSeed("val-d-aran", "Garona a Bossòst", 42.78, 0.69),
-    RiverSeed("girones", "Ter a Girona", 41.98, 2.82),
+    RiverSeed("alta-ribagorca", "Noguera Ribagorçana sota el Pont de Suert", 42.325, 0.675),
+    RiverSeed("val-d-aran", "Garona a Bossòst", 42.775, 0.625),
+    RiverSeed("girones", "Ter prop de Girona", 42.025, 2.825),
     RiverSeed("ripolles", "Ter a Sant Joan de les Abadesses", 42.20, 2.19),
-    RiverSeed("bages", "Llobregat a Manresa", 41.73, 1.83),
+    RiverSeed("bages", "Llobregat a Castellbell", 41.625, 1.825),
     RiverSeed("bergueda", "Llobregat a Berga", 42.10, 1.84),
-    RiverSeed("baix-ebre", "Ebre a Tortosa", 40.81, 0.52),
+    RiverSeed("baix-ebre", "Ebre al delta (Baix Ebre)", 40.725, 0.625),
     RiverSeed("ribera-d-ebre", "Ebre a Móra d'Ebre", 41.09, 0.64),
     RiverSeed("montsia", "Ebre a Amposta", 40.71, 0.58),
-    RiverSeed("garrotxa", "Fluvià a Olot", 42.17, 2.49),
+    RiverSeed("garrotxa", "Fluvià a Castellfollit de la Roca", 42.225, 2.575),
     RiverSeed("solsones", "Cardener a Solsona", 41.99, 1.52),
 ]
 
