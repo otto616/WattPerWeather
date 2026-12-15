@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Annotated
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -73,14 +73,15 @@ class Settings(BaseSettings):
     analytics_cache_enabled: bool = True
     analytics_cache_ttl_seconds: int = 300
 
-    @model_validator(mode="after")
-    def refuse_default_secrets_in_production(self):
-        """The defaults exist so that local runs and tests work; a real deployment must set its own."""
-        if self.environment.lower() == "production":
-            for name in ("jwt_secret", "internal_grpc_token"):
-                if getattr(self, name) in DEFAULT_SECRETS:
-                    raise ValueError(f"{name.upper()} still has its default secret; set it in the environment")
-        return self
+    def default_secrets(self, *names: str) -> list[str]:
+        """Names (among the given ones) whose value is still a placeholder; see ``require_real_secrets``."""
+        return [n for n in names if getattr(self, n) in DEFAULT_SECRETS]
+
+    def require_real_secrets(self, *names: str) -> None:
+        """Each service checks only the secrets it really uses: the defaults exist so that local runs and
+        tests work, a production deployment must set its own."""
+        if self.environment.lower() == "production" and (bad := self.default_secrets(*names)):
+            raise RuntimeError(f"{', '.join(n.upper() for n in bad)} still has its default secret; set it in the environment")
 
     @field_validator("cors_origins", mode="before")
     @classmethod

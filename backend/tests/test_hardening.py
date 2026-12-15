@@ -12,23 +12,27 @@ from wpw.core.models import RequestLog
 
 
 def test_production_refuses_the_default_secrets():
-    with pytest.raises(ValidationError, match="default secret"):
-        Settings(environment="production")  # JWT_SECRET / INTERNAL_GRPC_TOKEN not provided
-    with pytest.raises(ValidationError, match="default secret"):
-        Settings(environment="production", jwt_secret="a-long-random-secret-for-jwt-signing")
+    with pytest.raises(RuntimeError, match="default secret"):
+        Settings(environment="production").require_real_secrets("jwt_secret", "internal_grpc_token")
+    with pytest.raises(RuntimeError, match="INTERNAL_GRPC_TOKEN"):
+        Settings(environment="production", jwt_secret="a-long-random-secret-for-jwt-signing") \
+            .require_real_secrets("jwt_secret", "internal_grpc_token")
 
 
 def test_production_refuses_the_env_example_placeholders():
-    with pytest.raises(ValidationError, match="default secret"):
+    with pytest.raises(RuntimeError, match="JWT_SECRET"):
         Settings(environment="production", jwt_secret="change-me-to-a-long-random-string",
-                 internal_grpc_token="another-long-random-secret-for-grpc")
+                 internal_grpc_token="another-long-random-secret-for-grpc").require_real_secrets("jwt_secret")
 
 
-def test_production_accepts_real_secrets_and_development_keeps_defaults():
-    settings = Settings(environment="production", jwt_secret="a-long-random-secret-for-jwt-signing",
-                        internal_grpc_token="another-long-random-secret-for-grpc")
-    assert settings.environment == "production"
-    assert Settings(environment="development").jwt_secret  # local runs and tests still work
+def test_each_service_checks_only_the_secrets_it_uses():
+    # the ingestion service has no JWT_SECRET in its environment and must still start in production
+    Settings(environment="production", internal_grpc_token="another-long-random-secret-for-grpc") \
+        .require_real_secrets("internal_grpc_token")
+
+
+def test_development_keeps_working_with_defaults():
+    Settings(environment="development").require_real_secrets("jwt_secret", "internal_grpc_token")
 
 
 def _log(ts):

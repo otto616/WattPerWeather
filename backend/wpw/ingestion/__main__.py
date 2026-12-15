@@ -29,6 +29,7 @@ logger = logging.getLogger("wpw.ingestion")
 
 def main() -> None:
     settings = get_settings()
+    settings.require_real_secrets("internal_grpc_token")  # this service has no JWT secret
     configure_logging("ingestion", settings.log_level)
     init_engine(settings.database_url, pool_size=5, max_overflow=5)
     create_schema()

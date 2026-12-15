@@ -68,6 +68,7 @@ def create_app(settings: Settings | None = None, *, init_database: bool = True,
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if init_database:
+            settings.require_real_secrets("jwt_secret", "internal_grpc_token")  # refuse placeholders in production
             configure_logging("api", settings.log_level)
             init_engine(settings.database_url, settings.db_pool_size, settings.db_max_overflow)
             create_schema()
