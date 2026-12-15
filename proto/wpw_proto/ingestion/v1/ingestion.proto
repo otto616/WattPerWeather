@@ -1,0 +1,82 @@
+// Internal contract between the public REST API and the ingestion service.
+//
+// Versioned by package (v1). The Python code of both sides is generated from
+// this file at build time (scripts/gen_proto.sh, Dockerfile); generated files
+// are never edited or committed.
+//
+// Every call must carry two metadata entries:
+//   x-internal-token : shared secret (env INTERNAL_GRPC_TOKEN)
+//   x-request-id     : request id of the REST call, for log correlation
+syntax = "proto3";
+
+package wattperweather.ingestion.v1;
+
+service Ingestion {
+  // Start a run of one ETL. Idempotent: repeating a request_key returns the
+  // run created by the first call instead of starting a second one.
+  rpc StartRun (StartRunRequest) returns (Run);
+
+  // Current state of one run.
+  rpc GetRun (GetRunRequest) returns (Run);
+
+  // Most recent run of a source (NOT_FOUND if it never ran).
+  rpc GetLatestRun (GetLatestRunRequest) returns (Run);
+
+  // Progress of a run as it happens. The stream ends after the event with
+  // finished = true.
+  rpc WatchRun (GetRunRequest) returns (stream RunEvent);
+
+  // Liveness of the service plus the circuit-breaker state of every source.
+  rpc GetStatus (GetStatusRequest) returns (ServiceStatus);
+}
+
+message StartRunRequest {
+  string source = 1;       // "openmeteo" | "icaen"
+  string request_key = 2;  // client-generated idempotency key
+  string trigger = 3;      // "manual" | "schedule"
+  string requested_by = 4; // user id of the admin, empty for the scheduler
+}
+
+message GetRunRequest { string run_id = 1; }
+
+message GetLatestRunRequest { string source = 1; }
+
+message GetStatusRequest {}
+
+message Run {
+  string run_id = 1;
+  string source = 2;
+  string status = 3;  // queued | running | succeeded | partial | failed
+  int32 fetched = 4;
+  int32 stored = 5;
+  string error = 6;
+  string started_at = 7;   // ISO-8601, empty if not started
+  string finished_at = 8;  // ISO-8601, empty if not finished
+  string trigger = 9;
+  bool reused = 10;        // true when the request_key matched an existing run
+}
+
+message RunEvent {
+  string run_id = 1;
+  int32 fetched = 2;
+  int32 stored = 3;
+  string message = 4;
+  bool finished = 5;
+  string status = 6;
+  int32 errors = 7;
+}
+
+message SourceStatus {
+  string source = 1;
+  string circuit_state = 2;  // closed | open | half_open
+  int32 consecutive_failures = 3;
+  string open_until = 4;     // ISO-8601 when open, else empty
+  bool running = 5;
+  string next_scheduled_run = 6;
+}
+
+message ServiceStatus {
+  string status = 1;  // "ok"
+  repeated SourceStatus sources = 2;
+  string version = 3;
+}

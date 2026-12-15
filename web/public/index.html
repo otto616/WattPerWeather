@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WattPerWeather · Catalonia</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><text y='14' font-size='14'>⚡</text></svg>">
+  <link rel="stylesheet" href="/vendor/leaflet.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/map">⚡ WattPerWeather <span>Catalonia</span></a>
+    <nav id="nav"></nav>
+    <div id="session" class="session"></div>
+  </header>
+  <div id="banner" class="banner" hidden></div>
+  <main id="main" class="main"></main>
+  <footer class="footer">
+    Data: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) ·
+    <a href="https://analisi.transparenciacatalunya.cat/" target="_blank" rel="noopener">Generalitat de Catalunya – ICAEN</a> open data ·
+    Scores are a guide, not an investment study.
+  </footer>
+  <div id="toast" class="toast" hidden></div>
+  <script src="/vendor/leaflet.js"></script>
+  <script src="/vendor/chart.umd.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

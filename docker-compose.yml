@@ -1,0 +1,113 @@
+# WattPerWeather - whole platform with one command:  ./start.sh  (or: docker compose up --build)
+#
+# Networks:
+#   backend  internal only (no route to the outside): db <-> api <-> ingestion (gRPC)
+#   egress   lets the ingestion service reach the public APIs
+#   frontend web <-> api
+# Only "web" (8080) and "api" (8000) publish ports. The ingestion service and the
+# database are not reachable from outside.
+
+name: wattperweather
+
+x-backend-env: &backend-env
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-wpw}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-wattperweather}
+  INTERNAL_GRPC_TOKEN: ${INTERNAL_GRPC_TOKEN:?set INTERNAL_GRPC_TOKEN in .env}
+  INGESTION_GRPC_TARGET: ingestion:50051
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-wpw}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-wattperweather}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ingestion:
+    build: { context: ., dockerfile: backend/Dockerfile }
+    image: wattperweather-backend
+    command: ["python", "-m", "wpw.ingestion"]
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      SCHEDULER_ENABLED: ${SCHEDULER_ENABLED:-true}
+      RUN_ON_STARTUP: ${RUN_ON_STARTUP:-true}
+      OPENMETEO_SCHEDULE_HOURS: ${OPENMETEO_SCHEDULE_HOURS:-6}
+      ICAEN_SCHEDULE_HOURS: ${ICAEN_SCHEDULE_HOURS:-24}
+      OPENMETEO_HISTORY_DAYS: ${OPENMETEO_HISTORY_DAYS:-730}
+      HTTP_TIMEOUT_SECONDS: ${HTTP_TIMEOUT_SECONDS:-20}
+      HTTP_MAX_ATTEMPTS: ${HTTP_MAX_ATTEMPTS:-4}
+      CIRCUIT_FAILURE_THRESHOLD: ${CIRCUIT_FAILURE_THRESHOLD:-3}
+      CIRCUIT_COOLDOWN_SECONDS: ${CIRCUIT_COOLDOWN_SECONDS:-300}
+      SOCRATA_APP_TOKEN: ${SOCRATA_APP_TOKEN:-}
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [backend, egress]
+    # no "ports": reachable only by the api on the internal network
+
+  api:
+    image: wattperweather-backend
+    restart: unless-stopped
+    environment:
+      <<: *backend-env
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@wattperweather.cat}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      API_WORKERS: ${API_WORKERS:-2}
+      ANALYTICS_CACHE_ENABLED: ${ANALYTICS_CACHE_ENABLED:-true}
+      USER_RATE_LIMIT_PER_MINUTE: ${USER_RATE_LIMIT_PER_MINUTE:-300}
+      LOGIN_RATE_LIMIT_PER_MINUTE: ${LOGIN_RATE_LIMIT_PER_MINUTE:-10}
+    depends_on:
+      db: { condition: service_healthy }
+      ingestion: { condition: service_started }
+    ports:
+      - "${API_PORT:-8000}:8000"
+    networks: [backend, frontend]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: { context: web }
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_started }
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    networks: [frontend]
+
+  # Load test (N2): docker compose --profile loadtest run --rm locust ...
+  locust:
+    profiles: [loadtest]
+    image: locustio/locust:2.32.5
+    working_dir: /mnt/loadtest
+    volumes:
+      - ./loadtest:/mnt/loadtest
+    entrypoint: ["sh", "/mnt/loadtest/run.sh"]
+    environment:
+      TARGET_HOST: http://api:8000
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@wattperweather.cat}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    networks: [frontend]
+
+volumes:
+  pgdata:
+
+networks:
+  backend:
+    internal: true
+  egress: {}
+  frontend: {}

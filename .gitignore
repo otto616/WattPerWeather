@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- WattPerWeather ---
+.env
+backend/wpw_proto/
+loadtest/results/*.csv.tmp
+.DS_Store
