@@ -65,3 +65,28 @@ def test_circuit_opens_after_repeated_failures_then_half_opens():
     with pytest.raises(SourceError):
         client.get_json("https://example.org/x")
     assert breaker.state == "open"  # the trial failed, so it opens again
+
+
+def test_grpc_client_maps_status_and_resets_channel_when_unavailable():
+    import grpc
+
+    from wpw.api.grpc_client import IngestionClient
+    from wpw.core.config import Settings
+
+    class Unavailable(grpc.RpcError):
+        def code(self):
+            return grpc.StatusCode.UNAVAILABLE
+
+        def details(self):
+            return "connection refused"
+
+    class Stub:
+        def GetStatus(self, *args, **kwargs):
+            raise Unavailable()
+
+    client = IngestionClient(Settings(internal_grpc_token="test-internal-token"))
+    client._stub = Stub()
+    with pytest.raises(Exception) as error:
+        client.status()
+    assert error.value.status == 503 and error.value.code == "service_unavailable"
+    assert client._stub is None  # next call opens a fresh channel

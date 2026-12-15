@@ -144,7 +144,8 @@ docker compose --profile loadtest run --rm -e LABEL=grpc -e LOCUST_SCENARIO=grpc
 ```
 
 Each run is 10 and 50 users for 60 s; results (throughput, median, p95, error
-rate) go to `loadtest/results/` and `loadtest/results/summary.md`.
+rate) go to `loadtest/results/` and `loadtest/results/summary.md`. Our measured results,
+the bottleneck analysis and the gRPC-hop cost are in [docs/loadtest.md](docs/loadtest.md).
 
 ## Configuration
 

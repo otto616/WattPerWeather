@@ -82,9 +82,24 @@ class IngestionClient:
     def stub(self) -> pb_grpc.IngestionStub:
         with self._lock:
             if self._stub is None:
-                self._channel = grpc.insecure_channel(self._settings.ingestion_grpc_target)
+                # Reconnect quickly after the ingestion service restarts (gRPC's default
+                # backoff grows to 120 s, which keeps /health "unavailable" for minutes).
+                self._channel = grpc.insecure_channel(self._settings.ingestion_grpc_target, options=[
+                    ("grpc.initial_reconnect_backoff_ms", 500),
+                    ("grpc.min_reconnect_backoff_ms", 500),
+                    ("grpc.max_reconnect_backoff_ms", 5000),
+                    ("grpc.keepalive_time_ms", 30000),
+                ])
                 self._stub = pb_grpc.IngestionStub(self._channel)
             return self._stub
+
+    def _reset(self) -> None:
+        """Drop the channel after UNAVAILABLE: when the ingestion container restarts
+        it may get a new IP, and a fresh channel resolves the name again."""
+        with self._lock:
+            if self._channel is not None:
+                self._channel.close()
+            self._channel, self._stub = None, None
 
     def _metadata(self) -> tuple:
         return (("x-internal-token", self._settings.internal_grpc_token),
@@ -96,6 +111,8 @@ class IngestionClient:
                                               metadata=self._metadata())
         except grpc.RpcError as exc:
             logger.warning("grpc call failed", extra={"method": method, "grpc_status": exc.code().name})
+            if exc.code() == grpc.StatusCode.UNAVAILABLE:
+                self._reset()
             raise grpc_error_to_api(exc) from exc
 
     def start_run(self, source: str, request_key: str | None, requested_by: int) -> dict:
