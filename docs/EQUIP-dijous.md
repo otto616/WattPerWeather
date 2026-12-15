@@ -56,7 +56,11 @@ Això vol dir que la fase A s'ha de dissenyar **ja pensant en la B**: el mapa ha
 | 10 | Web d'admin: usuaris, llançar ETL, estat i historial, estadístiques | **Unai** |
 | 11 | Unir-ho, README, assaig de la demo i de l'escenari de fallada | **Tots dos** |
 
-**No cal per dijous** (va del 18 al 21): mòdul E (gRPC), prova de càrrega, millora de rendiment, exemples complets d'OpenAPI, informe i diapositives.
+| 12 | Prova de càrrega amb Locust (2 endpoints, 10 i 50 usuaris, 60 s) i **una millora** mesurada abans i després | **Otto** |
+| 13 | **Almenys 10 proves automàtiques** (autenticació, un ETL amb l'API externa simulada, dos endpoints analítics) | **Cadascú les seves** |
+| 14 | Exemples de petició i resposta a OpenAPI dels endpoints | **Cadascú els seus** |
+
+**Decisió de l'equip (15 de desembre):** tot l'anterior es fa **entre avui i demà (dimecres 16)**. **Només el mòdul E (gRPC) queda per al 18-21**, juntament amb l'informe i les diapositives, que s'entreguen el 21.
 
 ---
 
@@ -150,11 +154,14 @@ python3 -m venv .venv
 
 | Quan | Otto | Unai |
 |---|---|---|
-| **Dt 15 (avui)** | Models, client HTTP, ETL | U1 (Compose) i començar U2 (auth) |
-| **Dc 16 matí** | Executor, `/etl/*`, anàlisi | Acabar U2 i U3; mapa i rànquing (U4) |
-| **Dc 16 tarda** | Resiliència i endpoints finals | Admin (U5); **tots dos**: ajuntar-ho |
+| **Dt 15 (avui)** | Models, client HTTP, ETL, executor i `/etl/*` | U1 (Compose), U2 (auth) i U3 (`/health`, logs, errors) |
+| **Dc 16 matí** | Anàlisi i els 6 endpoints; prova de càrrega i millora | Mapa i rànquing (U4); les seves proves |
+| **Dc 16 tarda** | Exemples d'OpenAPI i les seves proves | Admin (U5); **tots dos**: ajuntar-ho |
 | **Dc 16 vespre** | **Assaig de la demo**, incloent l'escenari de fallada (apagar una font) | |
 | **Dj 17** | Revisió | |
+| **Dv 18 – Dl 21** | Mòdul E (gRPC), informe i diapositives | |
+
+Va molt just: si alguna cosa no hi cap, ho diem aviat i decidim què es retalla (el primer en caure és l'acabat isomètric de la web, la fase B).
 
 ## 8. Preguntes obertes (decidir aviat)
 

@@ -188,9 +188,24 @@ CRUD d'usuaris, botons per llançar cada ETL amb la seva `run_id`, estat i histo
 - [ ] README amb l'ordre d'arrencada i exemples de crides.
 - [ ] Repassar el guió de la demo: arrencada, login, mapa, ETL, fallada.
 
+### Task 8: Prova de càrrega i una millora (Otto, dimecres)
+
+**Files:** Create `loadtests/locustfile.py`, `loadtests/README.md`; Modify the analytics service for the improvement.
+**Interfaces:** Consumes `GET /analytics/opportunity-ranking` i `GET /analytics/summary`.
+
+- [ ] Locust sobre un endpoint analític i un altre, a **10 i 50 usuaris durant 60 s** cadascun, només contra la nostra plataforma.
+- [ ] Desa el rendiment (peticions per segon), la latència mediana i p95 i la taxa d'error de cada execució a `loadtests/README.md`.
+- [ ] Identifica el coll d'ampolla i aplica **una millora** (índex a la base de dades o cache de resultats); torna a mesurar i anota les dues sèries de xifres.
+- [ ] Commit `add load test and improvement`.
+
+### Task 9: Exemples d'OpenAPI (cadascú els seus, dimecres)
+
+- [ ] Cada endpoint porta `summary`, descripció de les mètriques i un exemple de petició i de resposta (`responses` i `openapi_extra`), visibles a `/docs`.
+- [ ] Commit `document endpoints with examples`.
+
 ## Fora d'aquesta fase (del 18 al 21)
 
-Mòdul E (gRPC), prova de càrrega amb Locust i millora, exemples complets a OpenAPI, informe i diapositives.
+**Només** el mòdul E (gRPC), l'informe i les diapositives. La resta, inclosa la prova de càrrega i els exemples d'OpenAPI, és abans de dijous (decisió de l'equip del 15 de desembre).
 
 ## Self-review
 
