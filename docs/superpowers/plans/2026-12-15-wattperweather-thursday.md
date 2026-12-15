@@ -57,9 +57,9 @@ Fora del codi, abans de dijous: afegir Unai com a col·laborador del repo, confi
 - Test: `api/tests/test_zones.py`
 
 **Interfaces:**
-- Produces: `Settings` (pydantic-settings) amb `database_url`, `scheduler_enabled`; `get_session() -> Iterator[Session]`; models `Zone`, `RiverPoint`, `WeatherDaily`, `RiverDischarge`, `InstalledCapacity`, `EtlRun`; `ZONES: list[ZoneSeed]` (42 comarques amb `code`, `name`, `lat`, `lon`, `area_km2`), `RIVER_POINTS: list[RiverSeed]`, `normalize_name(raw: str) -> str` i `zone_code_for(raw: str) -> str | None`; `require_admin()` stub a `deps.py`.
+- Produces: `Settings` (pydantic-settings) amb `database_url`, `scheduler_enabled`; `get_session() -> Iterator[Session]`; models `Zone`, `RiverPoint`, `WeatherDaily`, `RiverDischarge`, `InstalledCapacity`, `EtlRun`; `ZONES: list[ZoneSeed]` (43 comarques amb `code`, `name`, `lat`, `lon`, `area_km2`), `RIVER_POINTS: list[RiverSeed]`, `normalize_name(raw: str) -> str` i `zone_code_for(raw: str) -> str | None`; `require_admin()` stub a `deps.py`.
 
-- [ ] **Step 1: Test** `test_zones.py`: `len(ZONES) == 42`; `zone_code_for("Vall d'Aran")` i `zone_code_for("Aran")` tornen el mateix codi; `zone_code_for("  baix EBRE ")` troba el Baix Ebre; `zone_code_for("inventada") is None`; tots els `RIVER_POINTS` apunten a codis existents.
+- [ ] **Step 1: Test** `test_zones.py`: `len(ZONES) == 43` (42 històriques + el Lluçanès, creat el 2023); `zone_code_for("Vall d'Aran")` i `zone_code_for("Aran")` tornen el mateix codi; `zone_code_for("  baix EBRE ")` troba el Baix Ebre; `zone_code_for("inventada") is None`; tots els `RIVER_POINTS` apunten a codis existents.
 - [ ] **Step 2:** Executa `pytest api/tests/test_zones.py -v`. Esperat: falla (mòdul inexistent).
 - [ ] **Step 3:** Implementa l'esquelet i `zones.py`. Taules: `weather_daily` (PK `zone_id, day, kind`), `river_discharge` (PK `point_id, day`), `installed_capacity` (únic `source, zone_id, tech, status, ref_year`), `etl_runs` (`request_key` únic i anul·lable). `normalize_name` treu accents, majúscules i espais.
 - [ ] **Step 4:** Executa el test. Esperat: PASS.

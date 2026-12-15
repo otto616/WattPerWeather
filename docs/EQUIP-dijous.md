@@ -10,7 +10,7 @@ Document de treball per als dos membres de l'equip. Està escrit perquè l'Unai 
 
 ## 1. La idea en una frase
 
-Una web que mostra, per a cada una de les **42 comarques de Catalunya**, on compensa més posar **plaques solars, molins de vent o minihidràuliques**, creuant el recurs natural (Open-Meteo) amb el que ja hi ha instal·lat o previst (dades obertes de la Generalitat, ICAEN).
+Una web que mostra, per a cada una de les **43 comarques de Catalunya**, on compensa més posar **plaques solars, molins de vent o minihidràuliques**, creuant el recurs natural (Open-Meteo) amb el que ja hi ha instal·lat o previst (dades obertes de la Generalitat, ICAEN).
 
 Resum de l'arquitectura: `web` (nginx) → `api` (FastAPI) → `db` (PostgreSQL), i dins l'API hi ha els ETL que carreguen les dues fonts. Tot arrenca amb `docker compose up`.
 
@@ -66,10 +66,10 @@ Això vol dir que la fase A s'ha de dissenyar **ja pensant en la B**: el mapa ha
 
 ## 4. La part de l'Otto (ja en marxa)
 
-Branca `feature/data-and-analytics`. Fet fins ara: esquelet, models, taula de les 42 comarques, client HTTP resilient. En curs: ETL, executor i endpoints d'ETL, anàlisi.
+Branca `feature/data-and-analytics`. Fet fins ara: esquelet, models, taula de les 43 comarques, client HTTP resilient. En curs: ETL, executor i endpoints d'ETL, anàlisi.
 
 **Lloc on viu el codi:** `api/app/`
-- `data/zones.py`: les 42 comarques (codi, nom, lat, lon, àrea) i els punts de riu.
+- `data/zones.py`: les 43 comarques (codi, nom, lat, lon, àrea) i els punts de riu.
 - `db/models.py`: taules `zones`, `weather_daily`, `river_discharge`, `installed_capacity`, `etl_runs`.
 - `clients/http.py`: crides externes amb timeout i reintents.
 - `etl/`, `routers/etl.py`, `analytics/`, `routers/analytics.py`: ETL i anàlisi (en construcció).
