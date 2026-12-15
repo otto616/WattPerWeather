@@ -15,7 +15,7 @@ Authors: Otto Biel Ródenas and Unai Celaya Balaguer.
 * Secured REST API (FastAPI, JWT access + refresh tokens, roles user/admin)
 * Ingestion service with one ETL per source, scheduled and on demand, behind an internal **gRPC** service (Module E)
 * 7 analytical endpoints, 5 of them combining both sources, each reporting how complete and how old its data is
-* Web UI: opportunity map, rankings, overlay charts, county pages, followed counties with alerts; admin panel for users, ETL runs (live progress), raw data, usage and source health
+* Web UI in Catalan: draggable isometric atlas of Catalonia, rankings, overlay charts, county pages, followed counties with alerts; admin panel for users, ETL runs (live progress), raw data, usage and source health
 * Resilience: timeouts, retries with exponential backoff, rate limiting, circuit breaker, graceful degradation, `GET /health`
 * Structured JSON logs with request ids, 30+ automated tests, Locust load test, CI
 
