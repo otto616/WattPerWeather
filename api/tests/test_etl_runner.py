@@ -75,3 +75,48 @@ def test_scheduler_has_a_job_per_source():
     from app.etl.scheduler import build_scheduler
     ids = {job.id for job in build_scheduler().get_jobs()}
     assert {"etl-openmeteo", "etl-generalitat"} <= ids
+
+
+def test_runs_left_running_by_a_restart_are_marked_failed(session):
+    stale = runner.start_run(session, "openmeteo", None)
+    done = runner.start_run(session, "generalitat", None)
+    done.status = "success"
+    session.commit()
+
+    assert runner.fail_interrupted_runs(session) == 1
+
+    session.expire_all()
+    assert session.get(EtlRun, stale.id).status == "failed"
+    assert "interrupted" in session.get(EtlRun, stale.id).error
+    assert session.get(EtlRun, stale.id).finished_at is not None
+    assert session.get(EtlRun, done.id).status == "success"  # no es toca
+
+
+def test_the_scheduled_job_creates_and_executes_a_run(session, factory, monkeypatch):
+    from app.etl import scheduler
+    monkeypatch.setattr(scheduler, "get_sessionmaker", lambda: factory)
+    monkeypatch.setitem(runner.SOURCES, "openmeteo", lambda s, c: EtlResult(fetched=2, stored=2))
+
+    scheduler._scheduled("openmeteo")
+
+    session.expire_all()
+    run = session.query(EtlRun).one()
+    assert (run.source, run.status, run.stored) == ("openmeteo", "success", 2)
+
+
+def test_the_scheduler_really_fires_its_jobs(session, factory, monkeypatch):
+    import asyncio
+    from app.etl import scheduler
+    monkeypatch.setattr(scheduler, "get_sessionmaker", lambda: factory)
+    monkeypatch.setitem(runner.SOURCES, "openmeteo", lambda s, c: EtlResult(fetched=1, stored=1))
+
+    async def scenario():
+        sched = scheduler.build_scheduler()
+        sched.start()
+        sched.reschedule_job("etl-openmeteo", trigger="interval", seconds=1)
+        await asyncio.sleep(2.5)
+        sched.shutdown(wait=False)
+
+    asyncio.run(scenario())
+    session.expire_all()
+    assert session.query(EtlRun).filter_by(source="openmeteo", status="success").count() >= 1

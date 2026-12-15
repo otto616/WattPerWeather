@@ -53,6 +53,17 @@ def get_or_create_run(session: Session, source: str, request_key: str | None) ->
     return run, True
 
 
+def fail_interrupted_runs(session: Session) -> int:
+    """En arrencar l'API, cap ETL pot estar encara en marxa: els que ho semblen es van interrompre."""
+    runs = session.query(EtlRun).filter_by(status="running").all()
+    for run in runs:
+        run.status = "failed"
+        run.error = "interrupted: the API restarted while this run was in progress"
+        run.finished_at = _now()
+    session.commit()
+    return len(runs)
+
+
 def start_run(session: Session, source: str, request_key: str | None) -> EtlRun:
     return get_or_create_run(session, source, request_key)[0]
 

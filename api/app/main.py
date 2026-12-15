@@ -4,6 +4,7 @@ from fastapi import FastAPI
 
 from app.core.config import get_settings
 from app.db.session import get_sessionmaker, init_db
+from app.etl.runner import fail_interrupted_runs
 from app.etl.scheduler import build_scheduler
 from app.routers import analytics, etl
 
@@ -12,6 +13,7 @@ from app.routers import analytics, etl
 async def lifespan(_: FastAPI):
     with get_sessionmaker()() as session:
         init_db(session)
+        fail_interrupted_runs(session)
     scheduler = build_scheduler() if get_settings().scheduler_enabled else None
     if scheduler:
         scheduler.start()
