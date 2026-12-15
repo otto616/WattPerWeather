@@ -53,6 +53,7 @@ _RAW_ZONES = [
     ("Terra Alta", 41.05, 0.45, 743), ("Urgell", 41.62, 1.05, 580),
     ("Val d'Aran", 42.70, 0.75, 633), ("Vallès Occidental", 41.55, 2.15, 583),
     ("Vallès Oriental", 41.65, 2.30, 735), ("Moianès", 41.85, 2.10, 340),
+    ("Lluçanès", 42.02, 2.03, 364),  # comarca creada el 2023 (les dades de la Generalitat ja hi són)
 ]
 
 ZONES: list[ZoneSeed] = [

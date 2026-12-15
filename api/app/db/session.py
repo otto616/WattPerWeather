@@ -31,9 +31,12 @@ def get_session() -> Iterator[Session]:
 def init_db(session: Session) -> None:
     """Crea les taules i carrega les comarques i els punts de riu (idempotent)."""
     Base.metadata.create_all(session.get_bind())
-    if session.query(Zone).count() == 0:
-        session.add_all(Zone(code=z.code, name=z.name, lat=z.lat, lon=z.lon, area_km2=z.area_km2) for z in ZONES)
-        session.flush()
+    existing = {code for (code,) in session.query(Zone.code)}
+    session.add_all(
+        Zone(code=z.code, name=z.name, lat=z.lat, lon=z.lon, area_km2=z.area_km2)
+        for z in ZONES if z.code not in existing
+    )
+    session.flush()
     if session.query(RiverPoint).count() == 0:
         session.add_all(RiverPoint(zone_code=p.zone_code, name=p.name, lat=p.lat, lon=p.lon) for p in RIVER_POINTS)
     session.commit()
