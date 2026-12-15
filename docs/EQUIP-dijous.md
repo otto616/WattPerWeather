@@ -198,3 +198,10 @@ El pla tècnic detallat de l'Otto és a `docs/superpowers/plans/2026-12-15-wattp
 - El rànquing de la comarca depèn de la data: l'API té dades de 7 dies enrere fins a 7 endavant. Fes servir la data d'avui.
 - **Docker a la màquina de l'Otto no pot aturar contenidors** (`permission denied`, sembla el Docker *snap* amb AppArmor). A la teva màquina probablement funcionarà bé.
 - A la web, enllaça el mapa amb `GET /analytics/opportunity-ranking?date=...&tech=solar|wind|hydro`. Cada fila porta `zone`, `resource_index`, `saturation` i `opportunity`.
+
+**Actualitzat (dimarts 15, nit):** 
+- Els punts de riu s'han mogut a la cel·la amb més cabal (abans 6 de 16 donaven gairebé 0) i `init_db` els sincronitza sola en bases de dades antigues.
+- Una execució d'ETL que queda "running" quan l'API es reinicia es marca com a "failed" en arrencar.
+- L'escenari de fallada de la demo està assajat: veure `docs/DEMO-fallada.md` i `docker-compose.fail.yml`.
+- Hi ha un `README.md` a l'arrel amb com arrencar-ho. L'Unai l'amplia quan tingui la web.
+- 77 proves passant.

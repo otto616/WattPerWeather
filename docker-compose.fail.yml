@@ -1,0 +1,8 @@
+# Escenari de fallada per a la demo: l'API no pot arribar a cap font externa.
+# Ús:   docker compose -f docker-compose.yml -f docker-compose.fail.yml up -d api
+# Tornar a la normalitat:   docker compose up -d api
+services:
+  api:
+    environment:
+      HTTPS_PROXY: http://127.0.0.1:9   # cap adreça respon: totes les crides externes fallen
+      NO_PROXY: db,localhost,127.0.0.1  # la base de dades continua accessible
