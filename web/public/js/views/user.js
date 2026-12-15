@@ -1,7 +1,7 @@
-// Views for every registered user: auth, map, ranking, pipeline, county page, favourites, profile.
+// Views for every registered user: ranking, pipeline, county page, favourites, profile (the map lives in map.js).
 import { api, session } from "../api.js";
 import {
-  $, NO_DATA, RAMP, SERIES, chart, esc, fmt, pager, qualityBox, rampColor, scoreBar, showError, toast,
+  $, SERIES, TECH_COLOUR, chart, esc, fmt, pager, qualityBox, scoreBar, showError, toast,
 } from "../ui.js";
 
 const TECH_LABEL = { all: "All technologies", solar: "Solar", wind: "Wind", hydro: "Hydro" };
@@ -24,124 +24,6 @@ function bindFilters(root, onChange) {
   }));
 }
 
-// ------------------------------------------------------------------- auth
-export async function login(main) {
-  main.innerHTML = `<div class="auth card"><h1>Log in</h1><p class="muted">Where is it worth building renewables in Catalonia?</p>
-    <form id="f"><label>E-mail <input name="email" type="email" required autocomplete="username"></label>
-    <label>Password <input name="password" type="password" required autocomplete="current-password"></label>
-    <div id="err"></div><button class="primary">Log in</button>
-    <p class="small">No account? <a href="#/register">Register</a></p></form></div>`;
-  $("#f").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.target));
-    try {
-      session.set(await api.post("/auth/login", form, { auth: false }));
-      location.hash = "#/map";
-    } catch (error) { showError(error, $("#err")); }
-  });
-}
-
-export async function register(main) {
-  main.innerHTML = `<div class="auth card"><h1>Create an account</h1>
-    <form id="f"><label>Full name <input name="full_name" maxlength="120"></label>
-    <label>E-mail <input name="email" type="email" required></label>
-    <label>Password (8+ characters, letters and digits) <input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
-    <div id="err"></div><button class="primary">Register</button>
-    <p class="small">Already registered? <a href="#/login">Log in</a></p></form></div>`;
-  $("#f").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = Object.fromEntries(new FormData(e.target));
-    try {
-      await api.post("/auth/register", form, { auth: false });
-      session.set(await api.post("/auth/login", { email: form.email, password: form.password }, { auth: false }));
-      toast("Welcome to WattPerWeather!");
-      location.hash = "#/map";
-    } catch (error) {
-      const fields = error.details?.map((d) => `${d.field}: ${d.message}`).join("; ");
-      showError(fields ? { message: fields } : error, $("#err"));
-    }
-  });
-}
-
-// -------------------------------------------------------------------- map
-let geojson;
-
-export async function mapView(main) {
-  if (state.layer !== "opportunity" && state.technology === "all") state.technology = "solar";
-  main.innerHTML = `<h1>Opportunity map</h1>
-    <p class="muted">Opportunity = natural potential × (1 − saturation). Dark = good resource and little built yet.</p>
-    <div class="filters">
-      <label>Technology <select name="technology">${Object.entries(TECH_LABEL).map(([k, v]) =>
-        `<option value="${k}" ${state.technology === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-      <label>Layer <select name="layer">${["opportunity", "potential", "saturation"].map((k) =>
-        `<option ${state.layer === k ? "selected" : ""}>${k}</option>`).join("")}</select></label>
-      ${periodInputs()}
-    </div>
-    <div class="map-layout"><div id="map"></div><div class="stack" id="side"></div></div>
-    <div id="quality" style="margin-top:16px"></div>`;
-  bindFilters(main, () => mapView(main));
-
-  geojson ??= await fetch("/data/comarques.geojson").then((r) => r.json());
-  const [ranking, summary] = await Promise.all([
-    api.get("/analytics/opportunity-ranking", { technology: state.technology, limit: 100, ...periodQuery() }),
-    api.get("/analytics/summary", periodQuery()),
-  ]);
-  const byCode = Object.fromEntries(ranking.items.map((i) => [i.code, i]));
-  const tech = state.technology === "all" ? "solar" : state.technology;
-  const valueOf = (item) => {
-    if (!item) return null;
-    if (state.layer === "opportunity") return item.score;
-    return item[state.layer]?.[tech] ?? null;
-  };
-
-  const map = L.map("map", { zoomSnap: 0.25 }).setView([41.75, 1.6], 8);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 12, attribution: "&copy; OpenStreetMap contributors",
-  }).addTo(map);
-  const layer = L.geoJSON(geojson, {
-    style: (f) => ({ fillColor: rampColor(valueOf(byCode[f.properties.code])), fillOpacity: 0.85,
-      color: "#ffffff", weight: 1.5 }),
-    onEachFeature: (f, l) => {
-      const item = byCode[f.properties.code];
-      const label = state.layer === "opportunity" ? `${TECH_LABEL[state.technology]} opportunity` : `${tech} ${state.layer}`;
-      l.bindTooltip(`<b>${esc(f.properties.name)}</b><br>${label}: ${fmt(valueOf(item), 2)}${item ? `<br>Rank ${item.rank}` : ""}`,
-        { sticky: true });
-      l.on("mouseover", () => l.setStyle({ weight: 3, color: "#191919" }));
-      l.on("mouseout", () => l.setStyle({ weight: 1.5, color: "#ffffff" }));
-      l.on("click", () => { location.hash = `#/county/${f.properties.code}`; });
-    },
-  }).addTo(map);
-  map.fitBounds(layer.getBounds(), { padding: [10, 10] });
-
-  const legend = L.control({ position: "bottomleft" });
-  legend.onAdd = () => {
-    const div = L.DomUtil.create("div", "legend");
-    div.innerHTML = `<b>${esc(state.layer)}</b> (${esc(state.layer === "opportunity" ? TECH_LABEL[state.technology] : tech)})
-      <div class="ramp">${RAMP.map((c) => `<span style="background:${c}"></span>`).join("")}</div>
-      <div class="ends"><span>0 low</span><span>1 high</span></div>
-      <div><span style="display:inline-block;width:10px;height:10px;background:${NO_DATA}"></span> no data</div>`;
-    return div;
-  };
-  legend.addTo(map);
-
-  const top = ranking.items.slice(0, 10).map((i) => `<tr class="clickable" data-code="${i.code}">
-      <td>${i.rank}</td><td>${esc(i.name)}</td><td class="num">${scoreBar(i.score)}</td></tr>`).join("");
-  const techCards = ["solar", "wind", "hydro"].map((t) => {
-    const s = summary.technologies[t];
-    return `<div class="card kpi"><div class="label">${TECH_LABEL[t]} installed</div>
-      <div class="value">${fmt(s.installed_mw, 0)} MW</div>
-      <div class="sub">Best: ${esc(s.best_opportunities[0]?.name || "–")} · Most crowded: ${esc(s.most_crowded[0]?.name || "–")}</div></div>`;
-  }).join("");
-  $("#side").innerHTML = `<div class="card"><h2>Top 10 – ${esc(TECH_LABEL[state.technology])}</h2>
-      <table><thead><tr><th>#</th><th>County</th><th class="num">Opportunity</th></tr></thead><tbody>${top}</tbody></table></div>
-      <div class="grid">${techCards}</div>`;
-  $("#side").addEventListener("click", (e) => {
-    const row = e.target.closest("tr[data-code]");
-    if (row) location.hash = `#/county/${row.dataset.code}`;
-  });
-  $("#quality").innerHTML = qualityBox(ranking.data_quality);
-}
-
 // ---------------------------------------------------------------- ranking
 export async function ranking(main) {
   const tech = state.technology === "all" ? "solar" : state.technology;
@@ -151,7 +33,7 @@ export async function ranking(main) {
       ${periodInputs()}</div>
     <div class="grid two">
       <div class="card"><h2>Potential and saturation by county</h2>
-        <p class="muted small">Both on the same 0-1 scale. Opportunity is high where the blue bar is tall and the orange line is low.</p>
+        <p class="muted small">Both on the same 0-1 scale. Opportunity is high where the blue bar is tall and the amber line is low.</p>
         <div class="chart-box tall"><canvas id="overlay"></canvas></div></div>
       <div class="card"><h2>Does capacity follow the resource?</h2><p id="corr" class="small"></p>
         <div class="chart-box tall"><canvas id="scatter"></canvas></div></div>
@@ -311,9 +193,9 @@ export async function county(main, code) {
   options: { plugins: { legend: { display: false } } } });
   const regTechs = ["solar", "wind", "hydro"].filter((t) => profile.capacity_trend[`production_register:${t}`]);
   const years = [...new Set(regTechs.flatMap((t) => profile.capacity_trend[`production_register:${t}`].map((p) => p.year)))].sort();
-  chart($("#c-reg"), { type: "line", data: { labels: years, datasets: regTechs.map((t, n) => {
+  chart($("#c-reg"), { type: "line", data: { labels: years, datasets: regTechs.map((t) => {
     const points = Object.fromEntries(profile.capacity_trend[`production_register:${t}`].map((p) => [p.year, p.capacity_mw]));
-    return { label: TECH_LABEL[t], data: years.map((y) => points[y] ?? null), borderColor: SERIES[n], backgroundColor: SERIES[n] };
+    return { label: TECH_LABEL[t], data: years.map((y) => points[y] ?? null), borderColor: TECH_COLOUR[t], backgroundColor: TECH_COLOUR[t] };
   }) } });
 
   $("#projects").innerHTML = profile.projects.length ? `<table><thead><tr><th>Name</th><th>Type</th><th>Municipality</th>

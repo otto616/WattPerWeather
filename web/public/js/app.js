@@ -1,13 +1,15 @@
 // WattPerWeather single-page app: hash router, navigation and session.
 import { api, session } from "./api.js";
 import { $, destroyCharts, esc, showError } from "./ui.js";
+import * as auth from "./views/auth.js";
+import * as atlas from "./views/map.js";
 import * as user from "./views/user.js";
 import * as admin from "./views/admin.js";
 
 const routes = [
-  { path: /^#\/login$/, view: user.login, public: true },
-  { path: /^#\/register$/, view: user.register, public: true },
-  { path: /^#\/map$/, view: user.mapView },
+  { path: /^#\/login$/, view: auth.login, public: true },
+  { path: /^#\/register$/, view: auth.register, public: true },
+  { path: /^#\/map$/, view: atlas.mapView },
   { path: /^#\/ranking$/, view: user.ranking },
   { path: /^#\/pipeline$/, view: user.pipeline },
   { path: /^#\/county\/(\d{2})$/, view: user.county },
@@ -22,7 +24,7 @@ const routes = [
 function renderChrome() {
   const current = session.get();
   const links = current ? [
-    ["#/map", "Map"], ["#/ranking", "Ranking"], ["#/pipeline", "Pipeline"], ["#/favorites", "My counties"],
+    ["#/map", "Atlas"], ["#/ranking", "Ranking"], ["#/pipeline", "Pipeline"], ["#/favorites", "My counties"],
     ...(current.role === "admin" ? [["sep"], ["#/admin/users", "Users"], ["#/admin/etl", "Data & ETL"],
       ["#/admin/raw", "Raw data"], ["#/admin/usage", "Usage"]] : []),
   ] : [];
@@ -70,9 +72,12 @@ async function route() {
   if (!match.r.public && !current) { location.hash = "#/login"; return; }
   if (match.r.admin && current?.role !== "admin") { location.hash = "#/map"; return; }
   destroyCharts();
-  renderChrome();
   const main = $("#main");
-  main.innerHTML = '<p class="muted">Loading…</p>';
+  main.cleanup?.();                   // stop the previous view's animation loops
+  main.cleanup = null;
+  document.body.dataset.view = match.r.public ? "auth" : match.r.view === atlas.mapView ? "atlas" : "page";
+  renderChrome();
+  main.innerHTML = match.r.public || match.r.view === atlas.mapView ? "" : '<p class="muted">Loading…</p>';
   try {
     await match.r.view(main, ...match.m.slice(1));
   } catch (error) {

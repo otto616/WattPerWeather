@@ -222,7 +222,7 @@ export async function usage(main) {
     data: { labels: data.timeline.map((p) => String(p.hour).slice(5, 16).replace("T", " ")),
       datasets: [
         { label: "Requests", data: data.timeline.map((p) => p.requests), borderColor: SERIES[0], backgroundColor: SERIES[0] },
-        { label: "Errors", data: data.timeline.map((p) => p.errors), borderColor: SERIES[1], backgroundColor: SERIES[1] },
+        { label: "Errors", data: data.timeline.map((p) => p.errors), borderColor: "#b42f26", backgroundColor: "#b42f26" },
       ] },
     options: { scales: { y: { beginAtZero: true, title: { display: true, text: "requests" } } } },
   });

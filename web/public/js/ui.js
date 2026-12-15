@@ -31,16 +31,9 @@ export function showError(error, target) {
   else toast(message, 6000);
 }
 
-// Sequential single-hue ramp (blue 100 -> 700) for magnitudes 0-1; grey = no data.
-export const RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"];
-export const NO_DATA = "#d9dde3";
-export const SERIES = ["#257de0", "#f47230", "#00b894"];
-
-export function rampColor(value) {
-  if (value === null || value === undefined) return NO_DATA;
-  const index = Math.min(RAMP.length - 1, Math.floor(Math.max(0, Math.min(1, value)) * RAMP.length));
-  return RAMP[index];
-}
+// Series colours of the charts: Aigua blue, Sol amber, Vent green-teal.
+export const SERIES = ["#2d7dd2", "#f2a619", "#12a38a"];
+export const TECH_COLOUR = { solar: "#f2a619", wind: "#12a38a", hydro: "#2d7dd2" };
 
 export function scoreBar(value) {
   if (value === null || value === undefined) return '<span class="muted">no data</span>';
@@ -82,9 +75,9 @@ export function destroyCharts() {
   charts.clear();
 }
 
-Chart.defaults.font.family = getComputedStyle(document.documentElement).fontFamily;
-Chart.defaults.color = "#666666";
-Chart.defaults.borderColor = "#eceef2";
+Chart.defaults.font.family = getComputedStyle(document.documentElement).getPropertyValue("--font-ui") || "system-ui";
+Chart.defaults.color = "#435560";
+Chart.defaults.borderColor = "rgba(20, 35, 44, .08)";
 Chart.defaults.maintainAspectRatio = false;
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 Chart.defaults.plugins.tooltip.mode = "index";
