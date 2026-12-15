@@ -100,6 +100,8 @@ Every error has the same shape:
            "request_id": "1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed"}}
 ```
 
+Failure scenarios for the demo: [docs/failure-demo.md](docs/failure-demo.md).
+
 See [docs/api.md](docs/api.md) for the endpoint list and authentication flow,
 [docs/analytics.md](docs/analytics.md) for the formulas and how to read each metric
 and [docs/architecture.md](docs/architecture.md) for the design decisions.

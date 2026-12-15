@@ -1,0 +1,10 @@
+# Failure scenario for the demo: the ingestion service is running but no external
+# source answers (every outgoing HTTPS call goes to a proxy that is not there).
+# Use:      docker compose -f docker-compose.yml -f docker-compose.fail.yml up -d ingestion
+# Recover:  docker compose up -d --force-recreate ingestion
+services:
+  ingestion:
+    environment:
+      HTTPS_PROXY: http://127.0.0.1:9    # nothing listens there: all external calls fail
+      NO_PROXY: db,api,localhost,127.0.0.1
+      RUN_ON_STARTUP: "false"            # do not start an ETL on boot; the demo launches it by hand
