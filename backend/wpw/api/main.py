@@ -5,7 +5,11 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import func, select
 
@@ -81,7 +85,7 @@ def create_app(settings: Settings | None = None, *, init_database: bool = True,
         app.state.ingestion.close()
 
     app = FastAPI(title="WattPerWeather API", version="1.0.0", description=DESCRIPTION, openapi_tags=TAGS,
-                  lifespan=lifespan)
+                  lifespan=lifespan, docs_url=None, redoc_url=None)  # /docs is served locally, below
     app.state.ingestion = ingestion_client or IngestionClient(settings)
     analytics_cache.enabled = settings.analytics_cache_enabled
     analytics_cache.ttl = settings.analytics_cache_ttl_seconds
@@ -94,6 +98,17 @@ def create_app(settings: Settings | None = None, *, init_database: bool = True,
         allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Request-ID"],
         expose_headers=["X-Request-ID", "Location", "Retry-After"],
     )
+    # Swagger UI ships inside the package (no CDN), so /docs works offline: a classroom wifi or a VPN
+    # that blocks cdn.jsdelivr.net would otherwise leave the page blank.
+    app.mount("/docs-assets", StaticFiles(directory=Path(__file__).parent / "static" / "swagger"), name="docs-assets")
+
+    @app.get("/docs", include_in_schema=False)
+    def swagger_ui():
+        return get_swagger_ui_html(openapi_url="/openapi.json", title="WattPerWeather API - Swagger UI",
+                                   swagger_js_url="/docs-assets/swagger-ui-bundle.js",
+                                   swagger_css_url="/docs-assets/swagger-ui.css",
+                                   swagger_favicon_url="/docs-assets/favicon-32x32.png")
+
     install_request_middleware(app)
     install_error_handlers(app)
     for module in (health, auth, users, me, counties, analytics, etl, admin):

@@ -1,7 +1,7 @@
 # API guide
 
 The complete, always up-to-date reference is the OpenAPI document served by the
-API: **http://localhost:8000/docs** (Swagger UI), `/redoc` and `/openapi.json`.
+API: **http://localhost:8000/docs** (Swagger UI, served by the API itself so it works offline) and `/openapi.json`.
 Each analytical endpoint there explains how to interpret its metrics; formulas are
 in [analytics.md](analytics.md).
 

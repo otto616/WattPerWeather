@@ -35,7 +35,7 @@ Equivalent manual steps: `cp .env.example .env`, edit the secrets, `docker compo
 | What | Where |
 |---|---|
 | Web app | http://localhost:8080 (change `WEB_PORT` in `.env` if 8080 is busy) |
-| API + interactive OpenAPI docs | http://localhost:8000/docs (also `/redoc`, `/openapi.json`) |
+| API + interactive OpenAPI docs | http://localhost:8000/docs (works offline; also `/openapi.json`) |
 | Administrator | `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` |
 
 On start-up the ingestion service runs both ETLs (ICAEN takes a few seconds;
