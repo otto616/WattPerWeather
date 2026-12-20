@@ -17,7 +17,7 @@ Authors: Otto Biel Ródenas and Unai Celaya Balaguer.
 * 7 analytical endpoints, 5 of them combining both sources, each reporting how complete and how old its data is
 * Web UI in Catalan: draggable isometric atlas of Catalonia, rankings, overlay charts, county pages, followed counties with alerts; admin panel for users, ETL runs (live progress), raw data, usage and source health
 * Resilience: timeouts, retries with exponential backoff, rate limiting, circuit breaker, graceful degradation, `GET /health`
-* Structured JSON logs with request ids, 30+ automated tests, Locust load test, CI
+* Structured JSON logs with request ids, 77 automated tests at three levels, Locust load test, CI
 
 ## Quick start (one command)
 
@@ -58,7 +58,7 @@ proto/wpw_proto/ingestion/v1/ingestion.proto   gRPC contract (versioned; code ge
 backend/wpw/core/        settings, JSON logging, database, models, county reference data
 backend/wpw/ingestion/   resilient HTTP client, ETLs (openmeteo, icaen), run manager, gRPC server, scheduler
 backend/wpw/api/         FastAPI app: routers, security, gRPC client, analytics service, cache, middleware
-backend/tests/           pytest suite (SQLite, external APIs and gRPC mocked)
+backend/tests/           pytest suite (SQLite or PostgreSQL; external APIs mocked; real gRPC in test_integration_grpc)
 web/                     nginx + static single-page app (vanilla JS, SVG map and charts of its own)
 loadtest/                Locust scenarios, runner and results
 scripts/                 county reference-data builder, gRPC code generation
@@ -126,11 +126,20 @@ PYTHON=.venv/bin/python scripts/gen_proto.sh
 cd backend && ../.venv/bin/python -m pytest
 ```
 
-The suite covers authentication and roles, both ETLs with the external APIs
-mocked (normalisation, idempotency, partial failures), the resilient HTTP client
-(retries, backoff, no retry on 4xx, circuit breaker), the analytical endpoints,
-graceful degradation when the ingestion service is down, CORS and log masking.
-GitHub Actions runs it on every push (`.github/workflows/ci.yml`).
+The suite (77 tests) covers authentication and roles, both ETLs with the external APIs
+mocked (normalisation, idempotency, partial failures, the self-consumption snapshot
+fallback), the resilient HTTP client (retries, backoff, no retry on 4xx, circuit breaker),
+the analytical endpoints, graceful degradation when the ingestion service is down, CORS,
+log masking, 23 odd requests that must get a clear 4xx, and the REST API against a real
+gRPC ingestion server.
+
+Three levels, all run by GitHub Actions on every push (`.github/workflows/ci.yml`):
+
+```bash
+cd backend && pytest                                   # 1. in-memory SQLite (fast)
+TEST_DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/wpw_test pytest   # 2. same suite on PostgreSQL
+scripts/smoke.sh http://localhost:8080                  # 3. 22 checks against the running stack (no ETL started)
+```
 
 ## Load test
 

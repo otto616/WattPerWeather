@@ -159,3 +159,33 @@ def test_run_manager_start_is_idempotent(database):
     with session_scope() as session:
         assert session.scalar(select(func.count()).select_from(EtlRun)) == 1
     manager.shutdown()
+
+
+def socrata_without_self_consumption(request: httpx.Request) -> httpx.Response:
+    """The portal as it answers since 16 Dec 2026: the self-consumption dataset needs a login."""
+    if "2b4s-skfm" in request.url.path:
+        return httpx.Response(403, json={"error": True, "message": "You must be logged in to access this resource"})
+    return fake_socrata(request)
+
+
+def test_self_consumption_403_on_a_fresh_database_loads_the_bundled_snapshot(database):
+    ctx = RunContext("run-5", "icaen")
+    IcaenEtl(client_for(socrata_without_self_consumption)).run(ctx)
+    step = ctx.steps["self_consumption"]
+    assert ctx.final_status == "partial" and step["status"] == "failed" and "403" in step["error"]
+    assert step["fallback"].startswith("loaded the snapshot of 2026-12-15")
+    with session_scope() as session:
+        total = session.scalar(select(func.sum(CapacityAggregate.capacity_mw))
+                               .where(CapacityAggregate.dataset == "self_consumption"))
+    assert total == pytest.approx(3073.2, abs=0.5)          # the aggregates of the last good download
+    assert ctx.steps["production_register"]["status"] == "succeeded"   # the other datasets are unaffected
+
+
+def test_self_consumption_403_keeps_the_data_already_stored(database):
+    IcaenEtl(client_for(fake_socrata)).run(RunContext("run-6", "icaen"))   # a good run first
+    ctx = RunContext("run-7", "icaen")
+    IcaenEtl(client_for(socrata_without_self_consumption)).run(ctx)
+    assert ctx.steps["self_consumption"]["fallback"].startswith("kept the")
+    with session_scope() as session:
+        solar = session.get(CapacityAggregate, ("self_consumption", "33", "solar", 2024))
+        assert solar.installations == 301                    # untouched, not replaced by the snapshot

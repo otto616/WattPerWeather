@@ -29,7 +29,10 @@ _SessionLocal: sessionmaker[Session] | None = None
 
 def build_engine(url: str, pool_size: int = 10, max_overflow: int = 20) -> Engine:
     if url.startswith("sqlite"):
-        return create_engine(url, connect_args={"check_same_thread": False}, poolclass=StaticPool)
+        # In-memory SQLite (unit tests) must share one connection; a file gets a real pool.
+        in_memory = url in ("sqlite://", "sqlite:///:memory:")
+        return create_engine(url, connect_args={"check_same_thread": False},
+                             **({"poolclass": StaticPool} if in_memory else {}))
     return create_engine(
         url,
         pool_size=pool_size,

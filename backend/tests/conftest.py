@@ -1,4 +1,8 @@
-"""Shared fixtures: in-memory SQLite database, app with a fake ingestion service."""
+"""Shared fixtures: database, app with a fake ingestion service.
+
+The suite runs on in-memory SQLite by default. Set TEST_DATABASE_URL to a PostgreSQL URL to run
+the same tests against the real engine (the CI does both); every test starts from empty tables.
+"""
 
 from __future__ import annotations
 
@@ -68,7 +72,7 @@ class FakeIngestion:
 
 @pytest.fixture()
 def settings() -> Settings:
-    return Settings(environment="test", database_url="sqlite://", jwt_secret="test-secret-test-secret",
+    return Settings(environment="test", database_url=os.getenv("TEST_DATABASE_URL", "sqlite://"), jwt_secret="test-secret-test-secret",
                     internal_grpc_token="test-internal-token", cors_origins=["http://localhost:8080"],
                     login_rate_limit_per_minute=1000, user_rate_limit_per_minute=10000)
 
@@ -76,6 +80,7 @@ def settings() -> Settings:
 @pytest.fixture()
 def database(settings):
     engine = core_db.init_engine(settings.database_url)
+    core_db.Base.metadata.drop_all(engine)  # a PostgreSQL test database may keep rows from an aborted run
     core_db.create_schema()
     with core_db.session_scope() as session:
         seed_counties(session)
