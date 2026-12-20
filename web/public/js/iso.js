@@ -22,6 +22,7 @@ const OX = -SLAB.x0 + 90;
 const OY = -SLAB.y0 * TILT + 520;
 
 export const iso = (x, y, z = 0) => [x + OX, y * TILT - z + OY];
+export const PROJ = { ox: OX, oy: OY, tilt: TILT };  // for flat pictures laid on the ground: translate(ox, oy - z) scale(1, tilt)
 
 export const WORLD = {
   w: Math.ceil(SLAB.x1 - SLAB.x0 + 180),

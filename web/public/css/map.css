@@ -156,3 +156,13 @@ body[data-view="auth"] .footer { display: none; }
 
 .minimap .mm-land { fill: #dfe3da; stroke: #fff; stroke-width: 4; }
 .atlas-intro.collapsed .legend { display: none; }
+
+/* ---- county page header with a small diorama */
+.county-head { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 520px); gap: 20px; align-items: stretch; margin-bottom: 8px; }
+.county-title { display: flex; flex-direction: column; justify-content: center; gap: 6px; align-items: flex-start; }
+.county-title h1 { margin: 6px 0 0; font-size: clamp(2.1rem, 1.4rem + 2.4vw, 3.4rem); }
+.county-title .back { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; text-decoration: none; color: var(--ink-2); }
+.county-title .back:hover { color: var(--ink); }
+.county-title button { margin-top: 10px; }
+.county-hero { position: relative; height: 230px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-1); background: #9fd0d9; }
+@media (max-width: 860px) { .county-head { grid-template-columns: 1fr; } .county-hero { order: -1; height: 190px; } }

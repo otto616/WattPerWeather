@@ -1,6 +1,7 @@
 // Views for every registered user: ranking, pipeline, county page, favourites, profile (the map lives in map.js).
 import { api, session } from "../api.js";
 import { icon } from "../icons.js";
+import { createScene } from "../scene.js";
 import {
   $, SERIES, TECH_COLOUR, TECH_NAME, chart, esc, fmt, pager, qualityBox, scoreBar, showError, toast,
 } from "../ui.js";
@@ -139,6 +140,26 @@ export async function pipeline(main) {
 }
 
 // ----------------------------------------------------------------- county
+let geojsonPromise;
+
+// A small diorama on top of the county page: the county stands out on a low, flat Catalonia.
+async function heroScene(main, code, profile) {
+  geojsonPromise ??= fetch("/data/comarques.geojson").then((r) => r.json());
+  const geojson = await geojsonPromise;
+  const host = main.querySelector("#hero");
+  if (!host) return;
+  const scene = createScene(host, geojson, { interactive: false, ambient: true });
+  const best = ["solar", "wind", "hydro"].reduce((a, t) => ((profile.opportunity[t] ?? -1) > (profile.opportunity[a] ?? -1) ? t : a), "solar");
+  const values = {};
+  geojson.features.forEach((f) => { values[f.properties.code] = f.properties.code === code ? 0.42 : 0.05; });
+  scene.setValues(values, { tech: "all", glyphs: { [code]: best } });
+  scene.setTimeOfDay("noon");
+  scene.fit(false, 0, 1);
+  setTimeout(() => scene.flyToCounty(code, 0.95), 250);
+  const previous = main.cleanup;
+  main.cleanup = () => { previous?.(); scene.destroy(); };
+}
+
 function lineChart(canvas, series, key, label, color) {
   chart(canvas, {
     type: "line",
@@ -161,9 +182,10 @@ export async function county(main, code) {
     <div class="value">${fmt(profile.opportunity[t])}</div>
     <div class="sub">oportunitat · lloc ${profile.rank[t] ?? "–"}/43<br>recurs ${fmt(profile.potential[t])} ·
       saturació ${fmt(profile.saturation[t])}<br>${fmt(profile.installed_mw[t], 1)} MW instal·lats</div></div>`;
-  main.innerHTML = `<div class="row spread"><div><h1>${esc(c.name)}</h1>
-      <p class="muted">Capital: ${esc(c.capital)} · ${fmt(c.area_km2, 0)} km² · lloc global ${profile.rank.all ?? "–"} de 43</p></div>
-      <button id="follow" class="${fav ? "" : "primary"}">${icon("star", 16)}${fav ? "Ho segueixes" : "Segueix aquesta comarca"}</button></div>
+  main.innerHTML = `<section class="county-head"><div class="county-hero" id="hero" aria-hidden="true"></div>
+      <div class="county-title"><a class="back" href="#/map">${icon("map", 16)}Torna a l'atles</a><h1>${esc(c.name)}</h1>
+      <p class="muted">Capital: ${esc(c.capital)} · ${fmt(c.area_km2, 0)} km² · lloc global ${profile.rank.all ?? "–"} de 43</p>
+      <button id="follow" class="${fav ? "ghost" : "primary"}">${icon("star", 16)}${fav ? "Ho segueixes" : "Segueix aquesta comarca"}</button></div></section>
     <div class="grid kpis">${["solar", "wind", "hydro"].map(kpi).join("")}
       <div class="card kpi"><div class="label">Recurs (mitjana del període)</div>
       <div class="sub" style="font-size:.88rem;line-height:1.6">${icon("sun", 15)} ${fmt(profile.resource.radiation_mj_m2_day)} MJ/m²/dia<br>
@@ -192,6 +214,8 @@ export async function county(main, code) {
       <label>arribi almenys a <input name="alert_threshold" type="number" min="0" max="1" step="0.05" value="${fav?.alert_threshold ?? 0.5}"></label>
       <div class="row"><button class="primary" value="save">Desa</button>${fav ? '<button value="remove" class="danger">Deixa de seguir</button>' : ""}
       <button value="cancel">Cancel·la</button></div></form></dialog>`;
+
+  heroScene(main, code, profile);
 
   const series = weather.series;
   lineChart($("#c-rad"), series, "radiation_mj_m2", "MJ/m²/dia", SERIES[0]);

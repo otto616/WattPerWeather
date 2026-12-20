@@ -205,7 +205,7 @@ export async function mapView(main) {
   stage.addEventListener("pointermove", (event) => { if (tip.classList.contains("on")) moveTip(event); });
 
   scene.on("camera", (camera) => {
-    stage.firstElementChild.classList.toggle("show-labels", camera.k >= 0.95);
+    stage.firstElementChild?.classList.toggle("show-labels", camera.k >= 0.95); // the scene may already be gone (route change)
     drawMinimapView(camera);
   });
 

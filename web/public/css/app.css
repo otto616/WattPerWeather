@@ -11,7 +11,7 @@
   color-scheme: light;
   --ink: #14232c;
   --ink-2: #435560;
-  --ink-3: #66767f;
+  --ink-3: #566770;
   --fog: #edf1f1;
   --paper: #fafbfa;
   --mist: #dde5e5;
@@ -36,6 +36,7 @@
   color: var(--ink);
   background: var(--fog);
   accent-color: var(--ink);
+  font-variant-ligatures: none; font-feature-settings: "calt" 0, "liga" 0, "ccmp" 0;   /* keeps l·l (instal·lat) from turning into a glyph that looks like an H */
 }
 
 * { box-sizing: border-box; }
@@ -297,3 +298,13 @@ dialog form { display: flex; flex-direction: column; gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .flag-bars i, .logo-blades, .grid > *, .stagger > * { animation: none; } button, .toast, dialog { transition: none; } button.primary::after { display: none; } }
 
 .session { gap: 8px; } .session a { display: inline-flex; gap: 6px; align-items: center; font-weight: 500; }
+
+/* ---- keep panning smooth: the ambient dashes (waves, rivers, wind) rest while the map is dragged or very far away */
+.scene-host.dragging .wave, .scene-host.dragging .river, .scene-host.dragging .wind-line,
+.scene-host.far .wave, .scene-host.far .river, .scene-host.far .wind-line { animation-play-state: paused; }
+.skip-link { position: absolute; left: 12px; top: -48px; z-index: 3000; background: var(--ink); color: var(--paper); padding: 10px 14px; border-radius: 10px; transition: top 160ms var(--ease-out); }
+.skip-link:focus { top: 10px; }
+.scene .relief { pointer-events: none; }
+
+.filters label.check { flex-direction: row; align-items: center; gap: 8px; min-height: 38px; color: var(--ink-2); }
+td .row { flex-wrap: nowrap; gap: 14px; }

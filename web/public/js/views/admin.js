@@ -12,7 +12,7 @@ export async function users(main, page = 1) {
     <div class="filters"><label>Cerca <input name="q" value="${esc(filters.q)}" placeholder="correu o nom"></label>
       <label>Rol <select name="role"><option value="">tots</option>
         ${["user", "admin"].map((r) => `<option value="${r}" ${filters.role === r ? "selected" : ""}>${ROLE[r]}</option>`).join("")}</select></label>
-      <label><span><input type="checkbox" name="include_deleted" ${filters.include_deleted ? "checked" : ""}> mostra els esborrats</span></label></div>
+      <label class="check"><span><input type="checkbox" name="include_deleted" ${filters.include_deleted ? "checked" : ""}> mostra els esborrats</span></label></div>
     <div class="card"><table><thead><tr><th>ID</th><th>Correu</th><th>Nom</th><th>Rol</th><th>Estat</th>
       <th>Darrera entrada</th><th></th></tr></thead><tbody>${data.items.map((u) => `<tr>
       <td>${u.id}</td><td>${esc(u.email)}</td><td>${esc(u.full_name)}</td>
@@ -20,9 +20,9 @@ export async function users(main, page = 1) {
         `<option value="${r}" ${u.role === r ? "selected" : ""}>${ROLE[r]}</option>`).join("")}</select></td>
       <td>${u.deleted_at ? '<span class="badge bad">esborrat</span>' : u.is_active ? '<span class="badge good">actiu</span>' : '<span class="badge warn">desactivat</span>'}</td>
       <td class="small">${fmtDate(u.last_login_at)}</td>
-      <td class="row">${u.deleted_at ? "" : `<button class="link" data-edit="${u.id}">Edita</button>
+      <td><div class="row">${u.deleted_at ? "" : `<button class="link" data-edit="${u.id}">Edita</button>
         <button class="link" data-toggle="${u.id}" data-active="${u.is_active}">${u.is_active ? "Desactiva" : "Activa"}</button>
-        <button class="link" data-del="${u.id}">Esborra</button>`}</td></tr>`).join("")}</tbody></table>
+        <button class="link" data-del="${u.id}">Esborra</button>`}</div></td></tr>`).join("")}</tbody></table>
       <div id="pager"></div></div>
     <dialog id="dlg"><form method="dialog" id="uform"><h2 id="dlg-title">Nou usuari</h2>
       <label>Correu <input name="email" type="email" required></label>

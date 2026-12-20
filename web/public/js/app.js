@@ -23,6 +23,9 @@ const routes = [
   { path: /^#\/admin\/usage$/, view: admin.usage, admin: true },
 ];
 
+// The skip link must not change the hash (it is the router's address bar).
+$(".skip-link").addEventListener("click", (e) => { e.preventDefault(); $("#main").focus(); });
+
 $(".brand").innerHTML = `${logoSvg(34)}<span class="wordmark">WattPerWeather</span>`;
 
 function renderChrome() {
