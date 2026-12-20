@@ -16,7 +16,7 @@ exemples de resposta d'OpenAPI (capturats d'una execució real). El primer disse
 | A3 `POST /etl/{source}/run`, `/results`, `/history` (admin) | Fet | `routers/etl.py` |
 | B1 JWT access+refresh, rols, hash amb sal, 401 indistingible | Fet (bcrypt, rotació, 7 endpoints d'usuaris) | `routers/auth.py`, `users.py` |
 | B2 >=5 endpoints analítics, >=3 creuats, filtres, dades absents, error únic, OpenAPI amb exemples | Fet (7 endpoints, 5 creuats; exemples afegits) | `routers/analytics.py`, `examples.py` |
-| C1 web d'usuari: registre, resums, gràfics superposats | Fet (mapa, rànquing, pipeline, fitxa de comarca, favorits) | `web/public/js/views/user.js` |
+| C1 web d'usuari: registre, resums, gràfics superposats | Fet (atles, resum, rànquing, pipeline, fitxa de comarca, favorits; cerca Ctrl+K; gràfics SVG propis) | `web/public/js/views/`, `charts.js` |
 | C2 web d'admin: usuaris CRUD, dades en brut, ETL, ús i salut de fonts | Fet (provar a mà) | `web/public/js/views/admin.js` |
 | D una comanda documentada | Fet (`./start.sh` o `docker compose up --build`) | `README.md` |
 | N1 timeout, reintents amb backoff, degradació, `/health`, escenari de fallada | Fet i assajat | `docs/failure-demo.md` |
