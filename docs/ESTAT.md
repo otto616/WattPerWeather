@@ -1,5 +1,7 @@
 # Estat del projecte (15/12/2026) respecte a l'enunciat
 
+> **Pla final de l'equip (20–23/12): [PLA-TREBALL.md](PLA-TREBALL.md)** · Guió de la presentació: [GUIO-PRESENTACIO.md](GUIO-PRESENTACIO.md)
+
 Base: plataforma de l'Unai (`backend/`, `web/`, gRPC, auth, tests). S'hi ha portat del
 codi d'en Otto: saturació amb el percentil 90, l'escenari de fallada de fonts i els
 exemples de resposta d'OpenAPI (capturats d'una execució real). El primer disseny
