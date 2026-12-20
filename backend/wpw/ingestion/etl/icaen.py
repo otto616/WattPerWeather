@@ -13,7 +13,7 @@ Datasets and what is stored:
 * ``2b4s-skfm`` self-consumption register (~143k rows): aggregated on the
   server with SoQL per county, technology and start year, so only ~2k rows
   travel and are stored.
-  Since 20 Dec 2026 the portal answers 403 for this dataset ("You must be logged
+  Since 16 Dec 2026 the portal answers 403 for this dataset ("You must be logged
   in"). If it cannot be read and the database has none of it (a fresh install),
   the step loads ``data/self_consumption_snapshot.json``, the aggregates of the
   last successful download, and says so in the run; the step still counts as

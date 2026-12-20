@@ -162,7 +162,7 @@ def test_run_manager_start_is_idempotent(database):
 
 
 def socrata_without_self_consumption(request: httpx.Request) -> httpx.Response:
-    """The portal as it answers since 20 Dec 2026: the self-consumption dataset needs a login."""
+    """The portal as it answers since 16 Dec 2026: the self-consumption dataset needs a login."""
     if "2b4s-skfm" in request.url.path:
         return httpx.Response(403, json={"error": True, "message": "You must be logged in to access this resource"})
     return fake_socrata(request)
