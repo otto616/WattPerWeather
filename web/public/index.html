@@ -4,28 +4,44 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>WattPerWeather · Atles d'energia renovable de Catalunya</title>
-  <meta name="theme-color" content="#14232c">
+  <meta name="theme-color" content="#fffefb">
   <meta name="description" content="Atles d'oportunitats d'energia renovable de Catalunya: sol, vent i rius de les 43 comarques, comparats amb el que ja hi ha construït.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <script type="module" src="/js/theme.js"></script>
   <link rel="stylesheet" href="/css/app.css">
   <link rel="stylesheet" href="/css/scene.css">
   <link rel="stylesheet" href="/css/map.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Salta al contingut</a>
-  <header class="topbar">
-    <a class="brand" href="#/map" aria-label="WattPerWeather, atles"></a>
-    <nav id="nav"></nav>
-    <button id="open-search" class="search-btn ghost" aria-label="Cerca comarques i pàgines" hidden><span class="ico-slot"></span><span class="lbl">Cerca</span><kbd>Ctrl K</kbd></button>
-    <div id="session" class="session"></div>
-  </header>
-  <div id="banner" class="banner" hidden></div>
-  <main id="main" class="main" tabindex="-1"></main>
-  <footer class="footer">
-    Dades: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) ·
-    <a href="https://analisi.transparenciacatalunya.cat/" target="_blank" rel="noopener">Generalitat de Catalunya – ICAEN</a> (dades obertes) ·
-    Les puntuacions són una guia, no un estudi d'inversió.
-  </footer>
+  <div class="app">
+    <aside class="rail" id="rail" aria-label="Navegació principal">
+      <a class="brand" href="#/map" aria-label="WattPerWeather, atles"></a>
+      <nav id="nav"></nav>
+      <button id="rail-toggle" class="rail-toggle ghost" aria-label="Redueix el menú" aria-expanded="true"><span class="ico-slot"></span><span class="lbl">Redueix</span></button>
+    </aside>
+    <div class="content">
+      <header class="topbar">
+        <a class="brand top-brand" href="#/map" aria-label="WattPerWeather"></a>
+        <h2 id="crumb" class="crumb"></h2>
+        <div class="top-actions">
+          <button id="open-search" class="search-btn ghost" aria-label="Cerca comarques i pàgines" hidden><span class="ico-slot"></span><span class="lbl">Cerca</span><kbd>Ctrl K</kbd></button>
+          <button id="theme" class="icon-btn ghost" aria-label="Canvia el tema"></button>
+          <div id="session" class="session"></div>
+        </div>
+      </header>
+      <div id="banner" class="banner" hidden></div>
+      <main id="main" class="main" tabindex="-1"></main>
+      <footer class="footer">
+        Dades: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) ·
+        <a href="https://analisi.transparenciacatalunya.cat/" target="_blank" rel="noopener">Generalitat de Catalunya – ICAEN</a> (dades obertes) ·
+        Relleu: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> (SRTM, NASADEM, EU-DEM, ETOPO1) ·
+        Les puntuacions són una guia, no un estudi d'inversió.
+      </footer>
+    </div>
+  </div>
+  <nav id="tabbar" class="tabbar" aria-label="Navegació"></nav>
+  <dialog id="more" class="sheet" aria-label="Més opcions"></dialog>
   <div id="toast" class="toast" hidden role="status" aria-live="polite"></div>
   <script type="module" src="/js/app.js"></script>
 </body>

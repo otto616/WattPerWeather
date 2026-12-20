@@ -3,6 +3,8 @@ import { api, session } from "../api.js";
 import { columnChart, lineChart, meter, ring, scatterChart } from "../charts.js";
 import { icon } from "../icons.js";
 import { createScene } from "../scene.js";
+import { createTerrainScene, webglAvailable } from "../terrain3d.js";
+import { onTheme, theme } from "../theme.js";
 import { $, TECH_COLOUR, TECH_NAME, esc, fmt, ordinal, qualityBox, showError, toast } from "../ui.js";
 
 const TECH_ICON = { solar: "sun", wind: "wind", hydro: "drop" };
@@ -228,21 +230,35 @@ export async function pipeline(main) {
 // ----------------------------------------------------------------- county
 let geojsonPromise;
 
-// A small diorama on top of the county page: the county stands out on a low, flat Catalonia.
+// The county seen from above on the real relief: the county stands out, the rest of Catalonia is a quiet grey.
 async function heroScene(main, code, profile) {
   geojsonPromise ??= fetch("/data/comarques.geojson").then((r) => r.json());
   const geojson = await geojsonPromise;
   const host = main.querySelector("#hero");
   if (!host) return;
-  const scene = createScene(host, geojson, { interactive: false, ambient: true });
   const best = TECHS.reduce((a, t) => ((profile.opportunity[t] ?? -1) > (profile.opportunity[a] ?? -1) ? t : a), "solar");
+  let scene = null;
+  if (webglAvailable()) {
+    try { scene = await createTerrainScene(host, geojson, { interactive: false, ambient: true, theme: theme(), pixelRatio: 1.3 }); } catch (error) { console.warn("3D map unavailable", error); }
+  }
+  if (!main.contains(host)) { scene?.destroy(); return; }
+  const previous = main.cleanup;
+  if (scene) {
+    const values = {};
+    geojson.features.forEach((f) => { values[f.properties.code] = f.properties.code === code ? Math.max(0.35, profile.opportunity[best] ?? 0.5) : null; });
+    scene.setValues(values, { tech: best, glyphs: { [code]: best }, animate: false });
+    scene.focusInstantly(code);
+    const stop = onTheme((name) => scene.setTheme(name));
+    main.cleanup = () => { previous?.(); stop(); scene.destroy(); };
+    return;
+  }
+  scene = createScene(host, geojson, { interactive: false, ambient: true });
   const values = {};
   geojson.features.forEach((f) => { values[f.properties.code] = f.properties.code === code ? 0.42 : 0.05; });
   scene.setValues(values, { tech: "all", glyphs: { [code]: best } });
   scene.setTimeOfDay("noon");
   scene.fit(false, 0, 1);
   setTimeout(() => scene.flyToCounty(code, 0.95), 250);
-  const previous = main.cleanup;
   main.cleanup = () => { previous?.(); scene.destroy(); };
 }
 
@@ -319,6 +335,7 @@ export async function county(main, code) {
       <button value="cancel">Cancel·la</button></div></form></dialog>`;
 
   heroScene(main, code, profile);
+  document.getElementById("crumb").textContent = `Comarca · ${c.name}`;
 
   const line = (id, key, unit, t, name) => lineChart($(`#${id}`), { series: [{ name, color: TECH_COLOUR[t], points: seriesOf(weather, key) }], unit, height: 190,
     format: (v) => fmt(v, 1), label: name });

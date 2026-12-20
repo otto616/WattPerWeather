@@ -73,3 +73,17 @@
 .scene .relief { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .scene .wave, .scene .g-blades, .scene .river, .scene .wind-line { animation: none; } }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- 3D scene (terrain3d.js) */
+.scene3d { background: var(--sky, #dde8ee); }
+.scene3d-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+.scene3d::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(8, 18, 28, .22) 100%); }
+.m3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.m3-label { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 200ms ease; will-change: transform; white-space: nowrap;
+  background: var(--surface, #fff); color: var(--ink, #14232c); border-radius: 9px; padding: 4px 9px 4px 10px; font-size: .78rem; line-height: 1.2;
+  box-shadow: 0 0 0 1px rgba(20, 35, 44, .14), 0 8px 18px -10px rgba(20, 35, 44, .6); display: flex; gap: 7px; align-items: baseline; }
+.m3-label b { font-family: var(--font-display); font-weight: 650; font-size: .86rem; }
+.m3-label span { font-variant-numeric: tabular-nums; color: var(--ink-3, #566770); font-weight: 600; }
+.m3-label::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; box-shadow: 2px 2px 3px -2px rgba(20, 35, 44, .5); }
+.m3-label.is-sel { background: var(--ink, #14232c); color: var(--surface, #fff); }
+.m3-label.is-sel span { color: #fcdd09; }

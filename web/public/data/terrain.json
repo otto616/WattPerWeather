@@ -1,0 +1,14 @@
+{
+ "lon0": -1.0,
+ "lon1": 4.6,
+ "lat0": 39.6,
+ "lat1": 43.7,
+ "width": 1024,
+ "height": 1004,
+ "offset": 2800.0,
+ "scale": 10.0,
+ "cos_lat": 0.7466381822853914,
+ "min": -2746.2282685082328,
+ "max": 3239.2184278499,
+ "source": "Terrain Tiles on AWS Open Data (Terrarium, zoom 9: SRTM, NASADEM, EU-DEM, ETOPO1)"
+}

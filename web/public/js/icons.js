@@ -27,6 +27,17 @@ const PATHS = {
   layers: '<path d="M12 3.5l9 5-9 5-9-5Z"/><path d="M3 13l9 5 9-5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  users: '<circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5a6.2 6.2 0 0 1 12.4 0M16 5.6a3.2 3.2 0 0 1 0 5.8M18.2 14.2a6.2 6.2 0 0 1 3 5.3"/>',
+  db: '<ellipse cx="12" cy="6" rx="7.5" ry="3"/><path d="M4.5 6v12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/>',
+  activity: '<path d="M3 12h4l2.5-7 4 14 2.5-7H21"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  chart: '<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  panel: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/>',
+  compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5Z"/>',
+  cube: '<path d="M12 2.8l8 4.4v9.6l-8 4.4-8-4.4V7.2Z"/><path d="M4 7.2l8 4.4 8-4.4M12 11.6v9.6"/>',
+  flat: '<path d="M3.5 16.5L12 20l8.5-3.5M3.5 12L12 15.5 20.5 12M12 4l8.5 3.5L12 11 3.5 7.5Z"/>',
+  more: '<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',
   map: '<path d="M9 4.5L3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2Z"/><path d="M9 4.5v13M15 6.5v13"/>',
 };
 

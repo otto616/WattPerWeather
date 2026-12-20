@@ -1,16 +1,17 @@
 /* Atlas (map view) and auth screen: panels floating over the isometric diorama. */
 
-body[data-view="atlas"] { background: #9fd0d9; }
+body[data-view="atlas"] { background: var(--page); }
 body[data-view="atlas"] .main { padding: 0; max-width: none; margin: 0; display: flex; }
 body[data-view="atlas"] .main > * { animation: none; }
 body[data-view="atlas"] .footer { display: none; }
-body[data-view="atlas"] .topbar { box-shadow: 0 1px 0 rgba(20, 35, 44, .18); }
+body[data-view="atlas"] .content { height: 100vh; }
 
-.atlas { position: relative; flex: 1; height: calc(100vh - 56px); min-height: 520px; overflow: hidden; }
+.atlas { position: relative; flex: 1; min-height: 480px; overflow: hidden; }
 .atlas-stage { position: absolute; inset: 0; }
 
-.panel { position: absolute; z-index: 5; background: var(--surface); border-radius: var(--radius);
-  box-shadow: 0 0 0 1px rgba(20, 35, 44, .12), 0 14px 34px -18px rgba(20, 35, 44, .55); }
+.panel { position: absolute; z-index: 5; border-radius: var(--radius); background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 0 0 1px var(--line), 0 22px 46px -26px rgba(0, 0, 0, .6); }
 .panel h1 { font-size: 1.5rem; margin: 0 0 6px; }
 .panel p { margin: 0; }
 
@@ -64,21 +65,18 @@ body[data-view="atlas"] .topbar { box-shadow: 0 1px 0 rgba(20, 35, 44, .18); }
 .drawer-actions { display: flex; gap: 8px; }
 .drawer-actions .primary { flex: 1; }
 
-/* tools: zoom, time of day, minimap */
-.atlas-tools { left: 16px; bottom: 16px; display: flex; gap: 12px; align-items: flex-end; background: none; box-shadow: none; }
-.tod { background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px rgba(20, 35, 44, .12), 0 10px 24px -14px rgba(20, 35, 44, .5); }
-.tod.seg { --n: 4; padding: 3px; flex-direction: column; }
-.tod.seg::before { width: auto; height: calc((100% - 6px - (var(--n) - 1) * 2px) / var(--n)); left: 3px; right: 3px; transform: translateY(calc(var(--i) * (100% + 2px))); }
-.tod button { width: 42px; min-height: 36px; padding: 0; }
-.zoom { display: flex; flex-direction: column; background: var(--surface); border-radius: 12px; overflow: hidden;
-  box-shadow: 0 0 0 1px rgba(20, 35, 44, .12), 0 10px 24px -14px rgba(20, 35, 44, .5); }
-.zoom button { border-radius: 0; background: var(--surface); box-shadow: none; width: 42px; min-height: 40px; padding: 0; }
-.zoom button + button { box-shadow: 0 -1px 0 var(--line-soft); }
-.minimap { width: 196px; height: 118px; background: var(--surface); border-radius: 12px; padding: 6px; cursor: pointer;
-  box-shadow: 0 0 0 1px rgba(20, 35, 44, .12), 0 10px 24px -14px rgba(20, 35, 44, .5); }
-.minimap svg { width: 100%; height: 100%; display: block; }
-.minimap .mm-sea { fill: #bfe0e5; } .minimap .mm-view { fill: rgba(242, 166, 25, .18); stroke: var(--sol); stroke-width: 6; }
-.minimap .mm-land { fill: #dfe3da; stroke: #fff; stroke-width: 4; }
+/* dock: zoom, compass, plan view, fit, time of day */
+.dock { position: absolute; left: 50%; bottom: 18px; translate: -50% 0; z-index: 6; display: flex; align-items: center; gap: 3px; padding: 6px; border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: 0 0 0 1px var(--line), 0 22px 46px -22px rgba(0, 0, 0, .6); animation: panel-in 520ms var(--ease-out) 380ms both; }
+.dock button { width: 40px; min-height: 40px; padding: 0; background: none; box-shadow: none; color: var(--ink-2); border-radius: 12px; }
+@media (hover: hover) and (pointer: fine) { .dock button:hover { background: var(--surface-2); color: var(--ink); } }
+.dock button[aria-pressed="true"] { background: var(--nav-on-bg); color: var(--nav-on-fg); }
+.dock-sep { width: 1px; height: 24px; background: var(--line); margin: 0 5px; flex: none; }
+.dock .tod.seg { --n: 4; background: var(--surface-2); padding: 3px; flex-direction: row; }
+.dock .tod.seg button { width: 38px; min-height: 34px; border-radius: 9px; }
+.dock .tod.seg button[aria-pressed="true"] { background: none; color: var(--ink); }
+.dock .needle { transition: transform 160ms linear; }
 
 .legend { margin-top: 14px; padding-top: 12px; box-shadow: 0 -1px 0 var(--line-soft); display: flex; flex-direction: column; gap: 8px; font-size: .78rem; color: var(--ink-2); }
 .legend-ramp { display: flex; flex-direction: column; gap: 4px; }
@@ -96,12 +94,12 @@ body[data-view="atlas"] .topbar { box-shadow: 0 1px 0 rgba(20, 35, 44, .18); }
 .quality-pop ul { margin: 6px 0 0; padding-left: 18px; }
 .quality-pop.leaving { opacity: 0; transform: translateY(-6px) scale(.97); transition: opacity 160ms ease, transform 160ms ease; }
 
-.map-tip { position: absolute; z-index: 8; pointer-events: none; background: var(--ink); color: var(--surface); border-radius: 10px;
+.map-tip { position: absolute; z-index: 8; pointer-events: none; background: #0f1c24; color: #f4f8f9; border-radius: 10px;
   padding: 7px 11px; font-size: .84rem; box-shadow: var(--shadow-2); white-space: nowrap; opacity: 0; transform: translate(12px, 12px); transition: opacity 120ms ease; }
 .map-tip.on { opacity: 1; }
 .map-tip b { font-family: var(--font-display); font-weight: 650; margin-right: 8px; }
 
-.atlas-loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 9; background: #9fd0d9; color: var(--ink);
+.atlas-loading { position: absolute; inset: 0; display: grid; place-items: center; z-index: 9; background: var(--page); color: var(--ink);
   font-family: var(--font-display); font-size: 1.1rem; transition: opacity 400ms ease; }
 .atlas-loading.done { opacity: 0; pointer-events: none; }
 .atlas-loading .flag-loader { padding: 0; }
@@ -118,14 +116,15 @@ body[data-view="atlas"] .topbar { box-shadow: 0 1px 0 rgba(20, 35, 44, .18); }
   .atlas-intro.collapsed .control, .atlas-intro.collapsed .help { display: none; }
   .atlas-intro { padding: 14px; left: 12px; top: 12px; width: calc(100% - 24px); } .atlas-intro .lede { display: none; }
   .atlas-quality { display: none; }
-  .minimap { display: none; }
   .atlas-drawer { left: 12px; right: 12px; bottom: 12px; width: auto; }
-  .atlas-tools { bottom: auto; top: 160px; left: 12px; flex-direction: column; }
+  .dock { bottom: 12px; }
+  #zin, #zout, .dock-sep:first-of-type { display: none; }
+  .atlas-drawer:not([hidden]) ~ .dock { display: none; }
 }
 
 /* -------------------------------------------------------------------- auth */
-body[data-view="auth"] { background: #9fd0d9; }
-body[data-view="auth"] .topbar { background: transparent; box-shadow: none; position: absolute; width: 100%; }
+body[data-view="auth"] { background: var(--page); }
+body[data-view="auth"] .topbar { background: transparent; box-shadow: none; position: absolute; width: 100%; -webkit-backdrop-filter: none; backdrop-filter: none; }
 body[data-view="auth"] .main { padding: 0; max-width: none; margin: 0; position: relative; display: flex; }
 body[data-view="auth"] .main > * { animation: none; }
 body[data-view="auth"] .footer, body[data-view="auth"] #open-search { display: none; }
@@ -142,7 +141,7 @@ body[data-view="auth"] .footer, body[data-view="auth"] #open-search { display: n
 .auth-card form.shake { animation: shake 360ms var(--ease-out); }
 @keyframes shake { 20% { transform: translateX(-7px); } 45% { transform: translateX(6px); } 70% { transform: translateX(-3px); } }
 .auth-ribbon { position: absolute; right: clamp(20px, 4vw, 60px); bottom: 28px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
-.auth-ribbon span { background: var(--surface); border-radius: 99px; padding: 7px 14px 7px 12px; font-weight: 600; font-size: .86rem; box-shadow: 0 0 0 1px rgba(20, 35, 44, .1);
+.auth-ribbon span { background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(10px); border-radius: 99px; padding: 7px 14px 7px 12px; font-weight: 600; font-size: .86rem; box-shadow: 0 0 0 1px rgba(20, 35, 44, .1);
   display: inline-flex; gap: 8px; align-items: center; }
 .auth-ribbon svg { color: var(--c); }
 @media (max-width: 760px) { .auth-ribbon { display: none; } .auth-card { top: auto; bottom: 20px; translate: 0 0; left: 20px; } }
