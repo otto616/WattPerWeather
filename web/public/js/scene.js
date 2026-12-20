@@ -18,8 +18,8 @@ function node(name, attrs = {}, parent) {
   return element;
 }
 
-const BASE_H = 20;        // every county is at least this tall
-const RANGE_H = 250;      // extra height for a value of 1
+const BASE_H = 16;        // every county is at least this tall
+const RANGE_H = 205;      // extra height for a value of 1
 const NO_DATA_H = 8;
 const LAND_H = 12;
 
@@ -250,6 +250,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     camera.y = Math.min(maxY, Math.max(minY, camera.y));
   }
 
+  let pendingFit = null;
   let lastK = 0;
   function applyCamera(time = 0) {
     const drift = state.ambient ? Math.sin(time / 9000) * 90 : 0;
@@ -375,10 +376,11 @@ export function createScene(host, geojson, { interactive = true, ambient = false
   function fitTarget(shiftX = 0, fill = 0.9) {
     const { width, height } = viewport();
     const box = territoryBox();
-    const k = Math.min((width - shiftX) / (box.x1 - box.x0), height / (box.y1 - box.y0)) * fill;
+    const room = width - shiftX - api.insetRight;        // the part of the map that no panel covers
+    const k = Math.min(room / (box.x1 - box.x0), height / (box.y1 - box.y0)) * fill;
     return {
       k,
-      x: shiftX + (width - shiftX) / 2 - ((box.x0 + box.x1) / 2) * k,
+      x: shiftX + room / 2 - ((box.x0 + box.x1) / 2) * k,
       y: height / 2 - ((box.y0 + box.y1) / 2) * k,
     };
   }
@@ -527,7 +529,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
 
   // ----------------------------------------------------------------- public
   const api = {
-    svg, host, counties, camera, inset: 0, landPaths,
+    svg, host, counties, camera, inset: 0, insetRight: 0, landPaths,
     on(event, fn) { state.listeners[event].push(fn); },
 
     /** values: {code: 0..1 | null}; glyphs: {code: "solar" | "wind" | "hydro"} */
@@ -587,7 +589,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
       if (!county) return;
       const { width, height } = viewport();
       const [sx, sy] = iso(county.centre[0], county.centre[1], 60);
-      const cx = width / 2 + api.inset / 2;
+      const cx = (api.inset + width - api.insetRight) / 2;
       flyTo({ k: zoom, x: cx - sx * zoom, y: height / 2 - sy * zoom }, 850);
     },
 
@@ -599,6 +601,8 @@ export function createScene(host, geojson, { interactive = true, ambient = false
 
     zoomBy(factor) { const r = viewport(); zoomAt(factor, r.width / 2, r.height / 2); },
     fit(animate = true, shiftX = api.inset, fill = 0.9) {
+      const { width, height } = viewport();
+      if (!width || !height) { pendingFit = [shiftX, fill]; return; }   // still being laid out: fit as soon as it has a size
       const target = fitTarget(shiftX, fill);
       if (animate) flyTo(target, 700); else { Object.assign(camera, target); clamp(); applyCamera(); emitCamera(); }
     },
@@ -619,7 +623,12 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     destroy() { destroyed = true; resizeObserver.disconnect(); cancelAnimationFrame(frame); host.replaceChildren(); host.classList.remove("scene-host"); },
   };
 
-  const resizeObserver = new ResizeObserver(() => { if (!destroyed) { clamp(); applyCamera(); emitCamera(); } });
+  const resizeObserver = new ResizeObserver(() => {
+    if (destroyed) return;
+    const { width, height } = viewport();
+    if (pendingFit && width && height) { const [shiftX, fill] = pendingFit; pendingFit = null; api.fit(false, shiftX, fill); return; }
+    clamp(); applyCamera(); emitCamera();
+  });
   resizeObserver.observe(host);
   api.fit(false);
   applyCamera();

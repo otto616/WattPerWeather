@@ -59,7 +59,7 @@ backend/wpw/core/        settings, JSON logging, database, models, county refere
 backend/wpw/ingestion/   resilient HTTP client, ETLs (openmeteo, icaen), run manager, gRPC server, scheduler
 backend/wpw/api/         FastAPI app: routers, security, gRPC client, analytics service, cache, middleware
 backend/tests/           pytest suite (SQLite, external APIs and gRPC mocked)
-web/                     nginx + static single-page app (Leaflet, Chart.js)
+web/                     nginx + static single-page app (vanilla JS, SVG map and charts of its own)
 loadtest/                Locust scenarios, runner and results
 scripts/                 county reference-data builder, gRPC code generation
 docs/                    architecture, analytics formulas, API guide, AI usage
