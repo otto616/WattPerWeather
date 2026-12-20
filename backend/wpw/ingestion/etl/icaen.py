@@ -13,6 +13,11 @@ Datasets and what is stored:
 * ``2b4s-skfm`` self-consumption register (~143k rows): aggregated on the
   server with SoQL per county, technology and start year, so only ~2k rows
   travel and are stored.
+  Since 20 Dec 2026 the portal answers 403 for this dataset ("You must be logged
+  in"). If it cannot be read and the database has none of it (a fresh install),
+  the step loads ``data/self_consumption_snapshot.json``, the aggregates of the
+  last successful download, and says so in the run; the step still counts as
+  failed, so the run stays ``partial`` and the error remains visible.
 * ``arbg-m6sq`` register of production plants (~250k rows, ends in 2023):
   aggregated per county, technology and year; it is the only source that
   covers hydropower.
@@ -20,9 +25,11 @@ Datasets and what is stored:
 
 from __future__ import annotations
 
+import json
 import logging
+from pathlib import Path
 
-from sqlalchemy import delete, tuple_
+from sqlalchemy import delete, func, select, tuple_
 
 from wpw.core.counties import code_for
 from wpw.core.db import session_scope, upsert, utcnow
@@ -38,6 +45,7 @@ SOLAR_PLANTS = "ggx8-jkp4"
 SELF_CONSUMPTION = "2b4s-skfm"
 PRODUCTION_REGISTER = "arbg-m6sq"
 PAGE_SIZE = 1000
+SELF_CONSUMPTION_SNAPSHOT = Path(__file__).parent / "data" / "self_consumption_snapshot.json"
 
 STATUS_MAP = {
     "en servei": "in_service",
@@ -206,6 +214,32 @@ class IcaenEtl(BaseEtl):
         ctx.steps[step]["imputed_installations"] = imputed
         self._store_aggregates(ctx, step, totals)
 
+    def load_self_consumption_snapshot(self, ctx: RunContext) -> int:
+        """Fallback when the self-consumption dataset cannot be read: on a database without any
+        self-consumption data, load the bundled aggregates of the last good download. A database
+        that already has the data keeps it untouched (stale, but its own)."""
+        step = "self_consumption"
+        with session_scope() as session:
+            existing = session.scalar(select(func.count()).select_from(CapacityAggregate)
+                                      .where(CapacityAggregate.dataset == step))
+        if existing:
+            ctx.steps[step]["fallback"] = f"kept the {existing} aggregates already stored"
+            return 0
+        try:
+            snapshot = json.loads(SELF_CONSUMPTION_SNAPSHOT.read_text(encoding="utf-8"))
+            rows = [{"dataset": step, **row, "updated_at": utcnow()} for row in snapshot["rows"]]
+            with session_scope() as session:
+                stored = upsert(session, CapacityAggregate, rows, ["dataset", "county_code", "technology", "year"])
+        except Exception:
+            logger.exception("could not load the self-consumption snapshot")
+            return 0
+        ctx.steps[step]["fallback"] = f"loaded the snapshot of {snapshot['captured_at']} ({stored} aggregates)"
+        ctx.progress(f"{step}: dataset unavailable, snapshot of {snapshot['captured_at']} loaded",
+                     stored=stored, step=step)
+        logger.warning("self-consumption snapshot loaded",
+                       extra={"captured_at": snapshot["captured_at"], "rows": stored})
+        return stored
+
     def production_register(self, ctx: RunContext) -> None:
         step = "production_register"
         raw = self._query(PRODUCTION_REGISTER, {
@@ -229,6 +263,10 @@ class IcaenEtl(BaseEtl):
         with ctx.step("solar_plants"):
             self._projects(ctx, "solar_plants", SOLAR_PLANTS, "solar", "superf_cie_al_municipi_ha")
         with ctx.step("self_consumption"):
-            self.self_consumption(ctx)
+            try:
+                self.self_consumption(ctx)
+            except Exception:
+                self.load_self_consumption_snapshot(ctx)
+                raise  # the step is still reported as failed
         with ctx.step("production_register"):
             self.production_register(ctx)
