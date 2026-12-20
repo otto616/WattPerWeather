@@ -40,3 +40,7 @@ parallax. The peninsula, France and the islands are hand-drawn low-poly outlines
 **Buttons and motion.** Segmented controls have a sliding thumb; primary buttons sweep a light on hover and press down;
 toasts, dialogs and the county card slide in and out; lists stagger in; screens cross-fade (View Transitions API).
 Everything respects `prefers-reduced-motion`.
+
+**Relleu.** `scripts/build_relief.py` (es llança a mà, un sol cop) demana les alçades a Open-Meteo Elevation (Copernicus DEM) i desa
+`web/public/data/relief.json`; `web/public/js/relief.js` en fa una ombra de relleu (llum des del nord-oest) que `scene.js` posa sobre
+la terra i sobre les comarques. Si el fitxer no hi és, el mapa es veu igual, sense relleu.

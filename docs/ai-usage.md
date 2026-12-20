@@ -34,3 +34,33 @@ evaluation.
   in service (they have no application number) and over-counted self-consumption
   (mixed W/kW units); both were found by checking the real data and fixed.
 * What we verified by hand: …
+
+---
+
+## Part de l'Otto: web, mapa, documentació i diapositives
+
+*(Cada persona omple només la seva part. La versió completa i redactada és a [informe/09-us-de-ia.md](informe/09-us-de-ia.md).)*
+
+**Eines:** Claude Code (aplicació d'escriptori), model Claude Sonnet 5.5. També skills de disseny d'interfícies i
+una eina de diapositives.
+
+**Per a què:** atles isomètric (mapa), login i pàgines, marca amb la senyera, traducció de la interfície al català,
+revisió del backend, esborranys de documentació (pla de treball, guió, informe) i diapositives.
+
+**Missatges representatius (de l'Otto):**
+
+1. "La web ha de ser un arrossegable enorme del mapa … amb animacions fluides, patrons, estil de marca, colors definits
+   i tipografia adequada."
+2. "Gira el mapa, que el sud de Catalunya quedi a l'eix y recte, com el mapa normal … que només es vegi ressaltada
+   Catalunya … que el logo siguin alguna cosa relacionada amb la senyera … la web en català."
+3. "Millora el mapa el màxim que puguis, el més realista possible i dinàmic i modern."
+4. "Revisa que tot el back està bé i que estigui tot llest per a l'entrega."
+
+**Què hem corregit o verificat nosaltres:** el primer mapa girava el territori 45° (no era el que volíem); una protecció de
+secrets feia caure la ingestió (la vam detectar arrencant un clon net); `/docs` carregava fitxers d'un CDN i es veia en blanc
+amb VPN. Tot es va provar al navegador, amb dades reals, a mida d'ordinador i de mòbil, i els tests passen.
+
+**Què no vam acceptar sense revisar:** les xifres (potències, límits de les APIs) es van contrastar amb les dades reals i amb
+la documentació de cada font abans d'escriure-les als documents.
+
+*(Otto: revisa aquest text i afegeix-hi, amb les teves paraules, què has comprovat a mà i què has canviat tu directament.)*
