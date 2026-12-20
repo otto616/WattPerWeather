@@ -21,7 +21,7 @@ exemples de resposta d'OpenAPI (capturats d'una execució real). El primer disse
 | D una comanda documentada | Fet (`./start.sh` o `docker compose up --build`) | `README.md` |
 | N1 timeout, reintents amb backoff, degradació, `/health`, escenari de fallada | Fet i assajat | `docs/failure-demo.md` |
 | N2 test de càrrega, 2 nivells, >=60 s, millora abans/després | Fet (xifres de l'Unai; no reexecutat) | `loadtest/` |
-| N3 sense secrets, validació, CORS, logs JSON amb request id, >=10 tests | Fet (43 tests; en producció es refusen els secrets per defecte) | `backend/tests/` |
+| N3 sense secrets, validació, CORS, logs JSON amb request id, >=10 tests | Fet (77 tests a tres nivells: SQLite, PostgreSQL i prova de fum de la pila; en producció es refusen els secrets per defecte) | `backend/tests/` |
 | Opcionals: circuit breaker, rate limit, CI, SSE, rotació de refresh | Fets tots | |
 | Mòdul E (gRPC): proto, StartRun/GetRun/WatchRun, idempotència, deadlines, mapa d'estats, secret, mesura del cost | Fet | `proto/`, `docs/architecture.md`, `loadtest/results` |
 | Mòdul F (quàntic) | No es fa (opcional) | |
