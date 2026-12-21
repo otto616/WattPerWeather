@@ -5,7 +5,7 @@
  ┌──────────┐  HTTPS   ┌─────────────┐  /api/* REST+JSON  ┌──────────────────┐   SQL   ┌────────────┐
  │ Browser  │ ───────▶ │ web (nginx) │ ─────────────────▶ │ api (FastAPI)    │ ──────▶ │ db         │
  │ user /   │          │ HTML/JS,    │   (same origin)    │ JWT · roles ·    │         │ PostgreSQL │
- │ admin    │          │ Leaflet,    │                    │ analytics ·      │         │ 16         │
+ │ admin    │          │ 3D atlas,   │                    │ analytics ·      │         │ 16         │
  └──────────┘          │ SVG charts  │                    │ /health · /etl/* │         └────────────┘
                        └─────────────┘                    └────────┬─────────┘               ▲
           published: 8080 (web), 8000 (api)                        │ gRPC (internal network,   │ SQL
