@@ -41,15 +41,15 @@ càrrega continua.
 
 La web té dues parts: la d'**usuari** i el **panell d'administració**. Està en català i s'adapta a mòbil.
 
-**Web d'usuari.** Després d'entrar o de registrar-se (figura 8), l'usuari arriba a l'**atles** (figura 9). És un mapa
-de Catalunya en 3D, arrossegable: cada bloc és una comarca i **l'alçada i el color són la puntuació triada**
-(oportunitat, recurs o ja construït). Es pot triar la tecnologia (figura 10, vista eòlica), fer clic a una comarca i
-veure'n la targeta amb la puntuació de cada tecnologia (figura 11), i obrir la **pàgina de la comarca** (figura 12) amb
-el clima, les instal·lacions i el botó per seguir-la; a dalt hi ha un petit diorama amb la comarca ressaltada. També hi ha un **resum**
-de Catalunya (MW instal·lats, millors comarques i més saturades per tecnologia), el **rànquing** (figura 16) amb un gràfic que posa
-al mateix lloc el recurs i la saturació i una taula que es pot ordenar i cercar, els **projectes en tràmit** i les **comarques
-seguides** amb alertes. Amb **Ctrl+K** es salta a qualsevol comarca o pàgina. Els gràfics són propis (SVG, sense llibreries) i
-tots es poden llegir passant-hi el ratolí per sobre.
+**Web d'usuari.** Després d'entrar o de registrar-se (figura 8), l'usuari arriba a l'**atles** (figura 9). És un mapa 3D de
+Catalunya sobre el **relleu real** (model d'elevació obert), que es pot moure, fer zoom i girar. Cada comarca té una
+**columna i una cortina que s'alcen fins a la puntuació triada** (oportunitat, recurs o ja construït) i es pinta amb el mateix
+color; tot el que no és Catalunya es mostra en gris perquè les 43 comarques destaquin. Es pot triar la tecnologia (figura 10,
+vista eòlica, amb turbines), fer clic a una comarca i veure'n la targeta amb la puntuació de cada tecnologia (figura 11), i
+obrir la **pàgina de la comarca** (figura 12) amb el clima, les instal·lacions i el botó per seguir-la. També hi ha un **resum**
+de Catalunya, el **rànquing** (figura 16) amb un gràfic que posa al mateix lloc el recurs i la saturació i una taula que es pot
+ordenar i cercar, els **projectes en tràmit** i les **comarques seguides** amb alertes. La navegació és una barra lateral (al mòbil,
+una barra inferior), amb tema clar i fosc i cerca ràpida amb **Ctrl+K**. Els gràfics són propis (SVG, sense llibreries).
 
 Per què un mapa així: volíem que la pregunta es pogués respondre d'un cop d'ull. Com que l'alçada és la puntuació, el
 mapa és alhora el gràfic. La marca fa servir la **senyera** i un color per a cada tecnologia (ambre per al sol,

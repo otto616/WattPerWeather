@@ -191,7 +191,7 @@ porta un identificador** que surt a totes les seves línies, i mai hi surten con
 **Què es veu:** tres punts: *El que hem après* / *El que ens ha costat* / *El que milloraríem*.
 
 **Otto (22 s):** "A nivell personal, hem après que **les dades reals no són netes**: vam canviar d'API, vam descobrir
-una comarca nova, el Lluçanès, i vam arreglar unitats que no quadraven. Milloraríem el mapa amb relleu real i la fórmula
+una comarca nova, el Lluçanès, i vam arreglar unitats que no quadraven. Milloraríem més fonts de dades i la fórmula
 de la hidràulica."
 
 **Unai (22 s):** "Hem après que **fer-ho aguantar és tan important com fer-ho funcionar**: reintents, fallades,
