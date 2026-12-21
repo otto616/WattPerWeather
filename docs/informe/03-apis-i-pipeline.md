@@ -67,10 +67,10 @@ Les dades reals no són netes, i el més útil del projecte ha estat descobrir-h
 
 ## 3.4 Relleu del terreny
 
-Per fer el mapa 3D més realista vam afegir-hi **el relleu del terreny**. Vam construir **un sol cop**, fora del sistema en
-marxa, una quadrícula d'alçades amb l'API d'elevació d'Open-Meteo (model Copernicus de 90 m): una de gruixuda per a tota la
-península (cada 0,3°) i una de més fina per a Catalunya (cada 0,06°, uns 6 km). El resultat és un fitxer de 13 KB al repositori
-(`web/public/data/relief.json`) i la web en calcula una ombra de relleu amb la llum des del nord-oest. Així **el sistema en
-marxa no depèn d'aquesta API** i la web continua funcionant si no hi ha internet. Va costar unes 4.100 unitats del límit diari
-d'Open-Meteo, repartides en uns 10 minuts per no passar-nos del límit per minut. És una tercera font, però només es fa servir en
-construir el mapa.
+El mapa 3D de la web es dibuixa sobre el **relleu real** de Catalunya i del seu entorn. Les alçades vénen de les *Terrain
+Tiles* d'AWS Open Data (imatges d'elevació que combinen SRTM, NASADEM, EU-DEM i ETOPO1, també amb el fons del mar). Un script
+(`scripts/build_terrain.py`) en va baixar **un sol cop** 81 tessel·les (uns 10 MB), les va passar a una quadrícula de 1024 × 1004
+punts (un punt cada uns 460 m) i va desar el resultat al repositori (`web/public/data/terrain.bin`, 2 MB). La web en calcula
+l'ombra del relleu i el terreny en 3D amb la llibreria three.js, que servim nosaltres mateixos. Així **el sistema en marxa no
+depèn de cap API de relleu** i el mapa funciona sense internet. És una tercera font de dades, però estàtica: només es fa servir
+per construir el mapa. Si el navegador no té WebGL, la web mostra un mapa pla de reserva.

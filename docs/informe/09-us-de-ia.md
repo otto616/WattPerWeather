@@ -23,11 +23,14 @@ Aquests són alguns dels missatges reals (de l'Otto) que van guiar el disseny de
    la web en català."*
 3. *"millora el mapa el màxim que puguis, el més realista possible i dinàmic i modern."*
 4. Revisió: *"revisa que tot el back està bé i que estigui tot llest per a l'entrega."*
+5. Redisseny: *"reinventa la web al màxim i millora com es veu la interfície general, els gràfics i les estadístiques … fes que deixi de semblar una maqueta."*
+6. El mapa 3D: *"ara vull que et centris amb el mapa, millora'l encara més, més realista, millors transicions, millors representacions del nivell de cada comarca, millor presentació del que no és Catalunya, talls més nets."*
 
 ## 9.3 Exemples de codi generat
 
-- `web/public/js/scene.js` i `web/public/js/iso.js`: el mapa. Projecció amb el nord amunt, extrusió de les comarques com
-  a blocs, ombres, rius i vent, càmera arrossegable amb inèrcia i zoom.
+- `web/public/js/terrain3d.js` i `terrain-data.js`: el mapa 3D sobre el relleu real: terreny, comarques pintades, columnes i
+  cortines de puntuació, turbines, rius, càmera i selecció. `scene.js` és el mapa pla de reserva.
+- `web/public/js/charts.js`: els gràfics propis (línia, columnes, dispersió, anells i barres), sense llibreria.
 - `web/public/js/brand.js`: el logotip amb la senyera i el carregador de les nou franges.
 - `backend/wpw/ingestion/http_client.py`: reintents amb espera creixent i circuit breaker.
 
@@ -40,7 +43,7 @@ Aquests són alguns dels missatges reals (de l'Otto) que van guiar el disseny de
   - Les pàgines `/docs` de l'API carregaven fitxers d'un CDN i es veien en blanc amb la VPN; ara van dins l'API.
   - Alguns textos de l'API sortien en anglès a la web en català; vam afegir una traducció a la interfície.
 - **Què hem verificat nosaltres:** hem provat la web al navegador en pantalla d'ordinador i de mòbil, hem passat els
-  45 tests, hem arrencat un clon net i hem llegit el codi de les parts que hem de defensar. *(Otto: afegeix aquí què
+  77 tests, hem arrencat un clon net i hem llegit el codi de les parts que hem de defensar. *(Otto: afegeix aquí què
   has comprovat tu mateix.)*
 
 ## 9.5 Avaluació crítica

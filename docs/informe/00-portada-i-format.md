@@ -30,6 +30,7 @@
 - gRPC (Python): https://grpc.io/docs/languages/python
 - Locust: https://locust.io
 - PostgreSQL, Docker Compose, SQLAlchemy i APScheduler (cada una amb la seva pàgina oficial).
-- Dades de relleu (si es fa): Copernicus DEM a través d'Open-Meteo Elevation.
+- Dades de relleu: Terrain Tiles (AWS Open Data; SRTM, NASADEM, EU-DEM, ETOPO1): https://registry.opendata.aws/terrain-tiles/
+- three.js (gràfics 3D): https://threejs.org
 
 (Posar-les amb el format final a la secció de referències al final del document.)
