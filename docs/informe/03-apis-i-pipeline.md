@@ -32,7 +32,9 @@ Un servei d'ingestió separat executa una **ETL** (extreure, transformar, carreg
 mostra el recorregut.
 
 **Figura 2.** Pipeline d'ingestió: *Planificador (6 h / 24 h) o càrrega manual → ETL (descarregar, netejar) → base
-de dades → `etl_runs` (registre)*. *(Dibuixar com a diagrama a `img/fig-02-pipeline.png`.)*
+de dades → `etl_runs` (registre)*.
+
+![Figura 2](img/fig-02-pipeline.png)
 
 Què fa cada ETL:
 
