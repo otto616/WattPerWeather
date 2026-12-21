@@ -61,8 +61,9 @@ backend/wpw/api/         FastAPI app: routers, security, gRPC client, analytics 
 backend/tests/           pytest suite (SQLite or PostgreSQL; external APIs mocked; real gRPC in test_integration_grpc)
 web/                     nginx + static single-page app (vanilla JS, SVG map and charts of its own)
 loadtest/                Locust scenarios, runner and results
-scripts/                 county reference-data builder, gRPC code generation
-docs/                    architecture, analytics formulas, API guide, AI usage
+scripts/                 county reference data, relief and 3D terrain builders, gRPC code generation, smoke test
+docs/                    architecture, analytics formulas, API guide, failure demo, load test, AI usage
+entrega/                 final report (PDF and Word) and presentation slides (PDF)
 ```
 
 ## Example API calls
