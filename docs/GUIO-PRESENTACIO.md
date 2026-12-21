@@ -1,67 +1,62 @@
 # Guió de la presentació: WattPerWeather
 
-Durada de l'enunciat: 10 minuts de presentació i demo, més 3 de preguntes. Parlen els dos: uns 5 minuts cadascú.
-Ordre: portada, 2, 3, 4 i 5 (Unai) · 6, 7, 8, 9 i 10 (Otto) · 11 (un tros cadascú) · 12 (Otto).
-Repartiment: l'Unai explica la idea, les dades, la nota i la web; l'Otto explica com està muntat per dins.
+Durada de l'enunciat: 10 minuts de presentació i demo, més 3 de preguntes. Parlen els dos, uns 5 minuts cadascú, i es van alternant.
+Ordre: portada i 2 (Unai) · 3 (Otto) · 4 i 5 (Unai) · 6, 7 i 8 (Otto) · 9 (Unai) · 10 (Otto) · 11 (un tros cadascú) · 12 (Otto).
+Repartiment: l'Unai explica la idea, la nota, la web i el resultat de la prova de càrrega; l'Otto explica les dades i com està muntat per dins.
+Temps: Unai 4 min 57 s · Otto 5 min 3 s.
 El text de sota és el que es diu. Les accions de la demo van entre claudàtors.
 
 ---
 
-# UNAI (4 min 57 s)
-
-## Diapositiva 1 · Portada (10 s)
+## Diapositiva 1 · Portada (10 s) · Unai
 
 «Hola, som l'Unai i l'Otto, i això és WattPerWeather.»
 
-## Diapositiva 2 · La pregunta (35 s)
+## Diapositiva 2 · La pregunta (35 s) · Unai
 
 «La pregunta és senzilla: a Catalunya, on té més sentit posar plaques solars, aerogeneradors o petites centrals d'aigua? Ho mirem comarca per comarca, les 43. Una comarca amb molt de sol i poques plaques és una bona oportunitat. Una amb molt de sol que ja està plena de plaques, no tant.»
 
-## Diapositiva 3 · Les dades (40 s)
+## Diapositiva 3 · Les dades (40 s) · Otto
 
 «Per respondre-ho fem servir dues fonts de dades públiques. Open-Meteo ens dona el temps: sol, vent, pluja i rius. I la Generalitat, amb les dades obertes de l'ICAEN, ens diu què hi ha ja construït: parcs eòlics, plaques solars i centrals. Un programa a part les baixa automàticament, el temps cada 6 hores i les instal·lacions cada 24, les neteja i les guarda. Quan algú obre la web, només es llegeix el que ja tenim guardat, i per això va ràpida.»
 
-## Diapositiva 4 · La nota (55 s)
+## Diapositiva 4 · La nota (55 s) · Unai
 
 «Per cada comarca posem una nota de 0 a 1 al sol, al vent i als rius, perquè així es poden comparar i pintar en un mapa. Després mirem quant hi ha ja instal·lat per quilòmetre quadrat: això és la saturació. L'oportunitat és la nota del recurs multiplicada per un menys la saturació. Per exemple, Garrigues té molt de sol i poc construït, i en solar surt amb un 0,94, la primera de les 43. És una guia per comparar comarques, no un estudi d'inversió, perquè no tenim costos, terreny ni connexió a la xarxa elèctrica.»
 
-## Diapositiva 5 · Demo de la web (2 min 15 s)
+## Diapositiva 5 · Demo de la web (2 min 15 s) · Unai
 
 «Això és l'atles. [Mostrar el mapa.] El relleu és real, i cada comarca té una columna que puja fins a la seva nota; el color és la mateixa nota. [Arrossegar, fer zoom i girar el mapa amb el clic dret.] Es pot moure, apropar i girar. [Clic a «Eòlica».] Si canvio a eòlica, surten les turbines i canvia la nota de cada comarca. [Clic a Garrigues.] Faig clic a una comarca i veig la nota de cada tecnologia i quant hi ha ja construït. [Botó «Obre Garrigues».] Aquesta és la pàgina de la comarca, amb el clima, les instal·lacions i com es compara amb la mitjana de Catalunya. [Botó «Segueix aquesta comarca», posar una alerta i desar.] L'usuari pot seguir la comarca i posar-hi una alerta, perquè l'avisem quan la nota arribi a un valor. [Obrir «Preferides».] Aquí queden les comarques que segueix, amb la nota d'ara i si l'alerta s'ha activat.»
 
-## Diapositiva 11 · Conclusions, part de l'Unai (22 s)
-
-«Del projecte ens emportem que les dades reals no són netes: vam descobrir una comarca nova, el Lluçanès, i vam haver d'arreglar unitats que no quadraven. Si seguíssim, afegiríem més fonts de dades, com la xarxa elèctrica, i milloraríem la fórmula de l'aigua.»
-
----
-
-# OTTO (4 min 58 s)
-
-## Diapositiva 6 · Com està muntat (55 s)
+## Diapositiva 6 · Com està muntat (55 s) · Otto
 
 «El sistema té quatre peces i s'arrenca amb una sola ordre. La web, que és el que veu l'usuari. L'API, que és el servidor: comprova qui ets, calcula les notes i respon. La ingestió, que va a buscar les dades de fora. I la base de dades, on es guarda tot. Només la web i l'API es veuen des de fora. El més important és que quan algú consulta, l'API mira només la base de dades i no les fonts externes. Per això, si una font falla, la web continua funcionant.»
 
-## Diapositiva 7 · Ingestió i gRPC, amb demo (1 min 20 s)
+## Diapositiva 7 · Ingestió i gRPC, amb demo (1 min 20 s) · Otto
 
 «L'API i la ingestió es parlen amb gRPC, que és un canal intern entre dos programes. Serveix perquè l'API pugui dir a la ingestió: «comença una càrrega», «com va?» i «avisa'm del progrés». Només s'hi pot arribar des de dins del sistema i amb una clau compartida, i si es repeteix la mateixa petició no es duplica res. [Entrar al panell d'admin, anar a «Càrregues».] Ara ho veiem. [Prémer «Carrega ara» a l'ICAEN.] Es veu la barra de progrés i el registre mentre baixa i desa les dades. [Esperar que acabi.] Surt «parcial» perquè la Generalitat va tancar un dels seus conjunts de dades el 16 de desembre; la resta es carrega i no es perd res. A l'historial hi ha les càrregues de les dues fonts.»
 
-## Diapositiva 8 · Escenari de fallada, amb demo (1 min 10 s)
+## Diapositiva 8 · Escenari de fallada, amb demo (1 min 10 s) · Otto
 
 «Ara l'escenari de fallada. Aturem expressament la ingestió. [A la terminal: `docker compose stop ingestion`; recarregar la web.] La web continua funcionant i mostra un avís de mode degradat; ensenya les últimes dades desades i diu quina antiguitat tenen. [Obrir `/health`.] I l'estat de salut diu que el sistema està degradat i que la ingestió no està disponible. Si el que falla és una font externa, la càrrega es reintenta diverses vegades i, si segueix fallant, es deixa de cridar una estona perquè no es quedi tot penjat. [A la terminal: `docker compose start ingestion`.] Tornem a arrencar la ingestió i en menys d'un segon tot torna a estar bé.»
 
-## Diapositiva 9 · Test de càrrega (40 s)
+## Diapositiva 9 · Test de càrrega (40 s) · Unai
 
 «Hem provat que la web aguanta amb 10 i 50 usuaris alhora, un minut cada prova. El problema era que recalculàvem l'anàlisi a cada petició. Hi hem afegit una memòria cau, que guarda el resultat i el reutilitza, i s'esborra sola quan arriben dades noves. Amb 50 usuaris, la resposta del 95 % de les peticions baixa de 31 a 8 mil·lisegons, i no hi ha cap error. Ho hem provat en local, no en un servidor real.»
 
-## Diapositiva 10 · Qualitat (30 s)
+## Diapositiva 10 · Qualitat (30 s) · Otto
 
 «Tenim 77 tests automàtics que es passen a cada canvi. Les contrasenyes es guarden xifrades i no hi ha cap secret al repositori. I els logs porten un identificador per petició, així es pot seguir què ha passat, sense mostrar mai contrasenyes.»
 
-## Diapositiva 11 · Conclusions, part de l'Otto (23 s)
+## Diapositiva 11 · Conclusions (22 s) · Unai (primer)
+
+«Del projecte ens emportem que les dades reals no són netes: vam descobrir una comarca nova, el Lluçanès, i vam haver d'arreglar unitats que no quadraven. Si seguíssim, afegiríem més fonts de dades, com la xarxa elèctrica, i milloraríem la fórmula de l'aigua.»
+
+## Diapositiva 11 · Conclusions (23 s) · Otto (després)
 
 «Hem après que fer que un sistema aguanti les fallades és tan important com fer-lo funcionar: reintents, proves de càrrega i que s'arrenqui amb una sola ordre. I com a millora, compartiríem entre processos el límit de peticions i la memòria cau.»
 
-## Diapositiva 12 · Preguntes (5 s)
+## Diapositiva 12 · Preguntes (5 s) · Otto
 
 «Moltes gràcies. Si teniu preguntes, les respondrem.»
 
@@ -69,16 +64,16 @@ El text de sota és el que es diu. Les accions de la demo van entre claudàtors.
 
 # Preguntes i respostes (3 minuts)
 
-Qui respon: les de dades, nota, web i mapa, l'Unai; les de servidor, gRPC, fallades, càrrega i seguretat, l'Otto; les de IA i feina de cadascú, tots dos.
+Qui respon: les de la idea, la nota, la web, el mapa i la prova de càrrega, l'Unai; les de dades, servidor, gRPC, fallades i seguretat, l'Otto; les de IA i feina de cadascú, tots dos.
 Si no se sap alguna cosa: «Això no ho hem provat, però el que sabem és…».
 
 ## Per a l'Unai
 
+**Com heu fet la prova de càrrega?**
+Hem simulat 10 i 50 usuaris a la vegada durant un minut, tot en un ordinador. Amb 50 usuaris, el 95 % de les peticions va de 31 a 8 mil·lisegons gràcies a la memòria cau, i no hi ha errors.
+
 **Per què aquestes dues APIs?**
 Perquè donen dades per comarca, són obertes i gratuïtes i no necessiten clau. Open-Meteo ens dona el clima i els rius, i l'ICAEN, què hi ha ja construït. Així les podem creuar per comarca.
-
-**Cada quan es carreguen les dades?**
-Open-Meteo cada 6 hores i l'ICAEN cada 24, perquè les instal·lacions canvien poc. A més, es carreguen quan s'arrenca el sistema.
 
 **Com es calcula la nota?**
 Solar: la radiació mitjana. Eòlica: la força del vent. Hidro: el cabal del riu principal. Tot es passa a una escala de 0 a 1 entre les comarques, i després es multiplica per un menys la saturació.
@@ -112,6 +107,9 @@ D'un model d'elevació obert, que vam baixar una sola vegada. El mapa es dibuixa
 
 ## Per a l'Otto
 
+**Cada quan es carreguen les dades?**
+Open-Meteo cada 6 hores i l'ICAEN cada 24, perquè les instal·lacions canvien poc. A més, es carreguen quan s'arrenca el sistema.
+
 **Com evitem duplicats en una càrrega?**
 Cada càrrega porta un identificador únic: si arriba dues vegades, es retorna la mateixa. A més, les dades es desen de manera que repetir una càrrega no crea files noves.
 
@@ -132,9 +130,6 @@ Perquè si la ingestió cau, l'API continua llegint resultats i historial. Fer-h
 
 **Com funciona la memòria cau i què en falta?**
 Guarda les respostes d'anàlisi i s'esborra quan acaba una càrrega nova; també caduca als 5 minuts. Està dins de cada procés: amb diverses màquines caldria una cau compartida, per exemple Redis.
-
-**Com heu fet la prova de càrrega?**
-Amb l'eina Locust, amb 10 i 50 usuaris durant 60 segons cada nivell, tot en un ordinador. Amb 50 usuaris, el 95 % de les peticions va de 31 a 8 ms amb la cau, sense errors. La base de dades no era el coll d'ampolla.
 
 **Com garantiu la seguretat?**
 Cap secret és al repositori: tot va en variables d'entorn. L'API limita els intents de login i les peticions per usuari. La base de dades i la ingestió no són accessibles des de fora.
