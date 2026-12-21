@@ -29,7 +29,7 @@
 - FastAPI: https://fastapi.tiangolo.com
 - gRPC (Python): https://grpc.io/docs/languages/python
 - Locust: https://locust.io
-- PostgreSQL, Docker Compose, SQLAlchemy, APScheduler i Chart.js (cada una amb la seva pàgina oficial).
+- PostgreSQL, Docker Compose, SQLAlchemy i APScheduler (cada una amb la seva pàgina oficial).
 - Dades de relleu (si es fa): Copernicus DEM a través d'Open-Meteo Elevation.
 
 (Posar-les amb el format final a la secció de referències al final del document.)

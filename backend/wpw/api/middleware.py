@@ -18,7 +18,7 @@ from sqlalchemy import delete, insert
 from wpw.core.config import get_settings
 from wpw.core.db import session_scope, utcnow
 from wpw.core.logging import request_id_var
-from wpw.core.models import RequestLog
+from wpw.core.models import RefreshToken, RequestLog
 
 logger = logging.getLogger("wpw.api.access")
 
@@ -59,8 +59,9 @@ class UsageRecorder:
                     next_purge = time.monotonic() + PURGE_EVERY_SECONDS
                     try:
                         purge_request_log(get_settings().request_log_retention_days)
+                        purge_expired_refresh_tokens()
                     except Exception:
-                        logger.warning("usage purge failed", exc_info=True)
+                        logger.warning("housekeeping purge failed", exc_info=True)
 
         self._thread = threading.Thread(target=loop, name="usage-flusher", daemon=True)
         self._thread.start()
@@ -75,6 +76,16 @@ def purge_request_log(retention_days: int) -> int:
     cutoff = utcnow() - timedelta(days=retention_days)
     with session_scope() as session:
         return session.execute(delete(RequestLog).where(RequestLog.ts < cutoff)).rowcount or 0
+
+
+def purge_expired_refresh_tokens(grace: timedelta = timedelta(days=1)) -> int:
+    """Delete refresh tokens that expired more than ``grace`` ago; returns how many were removed.
+
+    Safe for reuse detection: an expired refresh token is already refused by its own ``exp``
+    claim before the database is looked up, so its row is no longer needed."""
+    cutoff = utcnow() - grace
+    with session_scope() as session:
+        return session.execute(delete(RefreshToken).where(RefreshToken.expires_at < cutoff)).rowcount or 0
 
 
 PURGE_EVERY_SECONDS = 6 * 3600

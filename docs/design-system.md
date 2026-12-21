@@ -40,3 +40,22 @@ parallax. The peninsula, France and the islands are hand-drawn low-poly outlines
 **Buttons and motion.** Segmented controls have a sliding thumb; primary buttons sweep a light on hover and press down;
 toasts, dialogs and the county card slide in and out; lists stagger in; screens cross-fade (View Transitions API).
 Everything respects `prefers-reduced-motion`.
+
+**Relleu.** `scripts/build_relief.py` (es llança a mà, un sol cop) demana les alçades a Open-Meteo Elevation (Copernicus DEM) i desa
+`web/public/data/relief.json`; `web/public/js/relief.js` en fa una ombra de relleu (llum des del nord-oest) que `scene.js` posa sobre
+la terra i sobre les comarques. Si el fitxer no hi és, el mapa es veu igual, sense relleu.
+
+
+## Redisseny de l'interfície (branca `otto/web-refactor`)
+
+**Direcció.** Les pàgines de treball són paper càlid i tinta (`--page #f4f1ea`, `--surface #fffefb`); la senyera (or i vermell) només hi surt on vol dir "això és nostre": logo, acció principal, pestanya activa i càrrega. Sol, Vent i Aigua signifiquen sempre la mateixa tecnologia (barres, anells i punts del mateix color). Cap ombra de decoració: les targetes se separen amb una línia fina.
+
+**Pàgines** (`web/public/js/views/`): `overview.js` (Resum: instal·lat, millors i més saturades per tecnologia, recurs mitjà), `user.js` (Rànquing, En tràmit, Comarca, Preferides, Perfil), `map.js` (Atles), `admin.js`.
+
+**Gràfics propis** (`web/public/js/charts.js`, sense Chart.js ni cap dependència): línia amb previsió ratllada i creu de lectura, columnes, dispersió amb zona d'oportunitat, recta de tendència (mínims quadrats) i etiquetes que no es trepitgen, més peces HTML (`meter`, `ring`, `spark`, `stackBar`). Totes tenen consell en passar-hi per sobre, taula oculta per a lectors de pantalla i es redibuixen en canviar la mida. Els punts de la dispersió són enllaços (teclat inclòs).
+
+**Cerca ràpida.** `Ctrl+K` (o `/`) obre una paleta per saltar a qualsevol comarca o pàgina (`palette.js`).
+
+**Atles.** El mapa reserva l'espai dels panells (`scene.inset` / `scene.insetRight`) i s'enquadra a la zona lliure; les cinc millors comarques porten sempre el nom; la fitxa de comarca porta un anell amb la nota. Si l'escena es crea quan el contenidor encara no té mida, l'enquadrament s'ajorna fins que en tingui.
+
+**Fitxers.** `css/app.css` (fitxes, components, pàgines), `css/scene.css` (el diorama), `css/map.css` (atles i login).

@@ -1,23 +1,12 @@
 // Small UI helpers shared by every view: escaping, formatting, loaders, tables, charts. Catalan texts.
 import { icon } from "./icons.js";
 import { loaderHtml } from "./brand.js";
+import { esc, fmt } from "./format.js";
+
+export { destroyCharts } from "./charts.js";
+export { esc, fmt, fmtDate, fmtPeriod, ordinal } from "./format.js";
 
 export const $ = (selector, root = document) => root.querySelector(selector);
-
-export function esc(value) {
-  return String(value ?? "").replace(/[&<>"']/g, (c) => (
-    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-
-export function fmt(value, digits = 2) {
-  if (value === null || value === undefined || Number.isNaN(value)) return "–";
-  return Number(value).toLocaleString("ca-ES", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
-}
-
-export function fmtDate(iso) {
-  if (!iso) return "–";
-  return new Date(iso).toLocaleString("ca-ES", { dateStyle: "medium", timeStyle: "short" });
-}
 
 export const loading = (text = "Carregant dades…") => loaderHtml(text);
 
@@ -104,30 +93,4 @@ export function pager(pagination, onPage) {
     <button ${pagination.page >= pagination.pages ? "disabled" : ""} data-p="${pagination.page + 1}">Següent ${icon("chevron", 14)}</button>`;
   wrap.addEventListener("click", (e) => { const b = e.target.closest("button[data-p]"); if (b) onPage(Number(b.dataset.p)); });
   return wrap;
-}
-
-// ------------------------------------------------------------------ charts
-const charts = new Set();
-
-export function destroyCharts() {
-  charts.forEach((c) => c.destroy());
-  charts.clear();
-}
-
-Chart.defaults.font.family = getComputedStyle(document.documentElement).getPropertyValue("--font-ui") || "system-ui";
-Chart.defaults.color = "#435560";
-Chart.defaults.borderColor = "rgba(20, 35, 44, .08)";
-Chart.defaults.maintainAspectRatio = false;
-Chart.defaults.plugins.legend.labels.boxWidth = 12;
-Chart.defaults.plugins.tooltip.mode = "index";
-Chart.defaults.plugins.tooltip.intersect = false;
-Chart.defaults.elements.line.borderWidth = 2;
-Chart.defaults.elements.point.radius = 0;
-Chart.defaults.elements.point.hoverRadius = 5;
-Chart.defaults.elements.bar.borderRadius = 4;
-
-export function chart(canvas, config) {
-  const instance = new Chart(canvas, config);
-  charts.add(instance);
-  return instance;
 }

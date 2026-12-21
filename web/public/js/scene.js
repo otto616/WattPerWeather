@@ -2,8 +2,11 @@
 // with a draggable / zoomable camera. Used by the atlas (interactive) and the login (ambient).
 import { FRANCE, ISLANDS, PORTUGAL, SPAIN, ringOf } from "./geo.js";
 import { CITIES, RIVERS, WIND } from "./places.js";
+import { loadRelief } from "./relief.js";
+
+let sceneCount = 0;
 import {
-  NO_DATA_COLOUR, SLAB, plane, WORLD, easeInOutCubic, easeOutExpo, iso, prepare, rampColour, shade, sidePaths, topPath,
+  NO_DATA_COLOUR, PROJ, SLAB, plane, WORLD, easeInOutCubic, easeOutExpo, iso, prepare, rampColour, shade, sidePaths, topPath,
 } from "./iso.js";
 
 const NS = "http://www.w3.org/2000/svg";
@@ -15,8 +18,8 @@ function node(name, attrs = {}, parent) {
   return element;
 }
 
-const BASE_H = 20;        // every county is at least this tall
-const RANGE_H = 250;      // extra height for a value of 1
+const BASE_H = 16;        // every county is at least this tall
+const RANGE_H = 205;      // extra height for a value of 1
 const NO_DATA_H = 8;
 const LAND_H = 12;
 
@@ -59,6 +62,8 @@ function patterns(defs) {
 // ------------------------------------------------------------------ scene
 export function createScene(host, geojson, { interactive = true, ambient = false, background = true } = {}) {
   host.classList.add("scene-host");
+  const uid = (sceneCount += 1);
+  let destroyed = false;
   const svg = node("svg", { class: "scene", width: "100%", height: "100%", role: "img",
     "aria-label": "Isometric map of the 43 counties of Catalonia" }, host);
   const defs = node("defs", {}, svg);
@@ -76,7 +81,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
   const waves = node("g", { class: "waves" }, world);
   let seed = 7;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < 320; i += 1) {
+  for (let i = 0; i < 200; i += 1) {
     const x = SLAB.x0 + rand() * (SLAB.x1 - SLAB.x0);
     const y = SLAB.y0 + rand() * (SLAB.y1 - SLAB.y0);
     const len = 70 + rand() * 90;
@@ -91,6 +96,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     ...Object.entries(ISLANDS).map(([name, pts]) => ["island", pts, LAND_H, name]),
   ];
   const landPaths = [];
+  const landShapes = [];
   LANDS.forEach(([kind, pts, height]) => {
     const ring = ringOf(pts);
     landPaths.push(topPath(ring, 0));
@@ -100,6 +106,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     node("path", { class: "land-side b", d: right }, land);
     node("path", { class: "land-top", d: topPath(ring, height) }, land);
     node("path", { class: "land-tex", d: topPath(ring, height) }, land);
+    landShapes.push({ land, d: topPath(ring, height), height });
   });
   // quiet geography labels (big, low contrast) so the neighbours read at a glance when zoomed out
   [["Espanya", -2.9, 40.4, 150], ["Portugal", -8.2, 39.4, 90], ["França", 1.2, 44.1, 110], ["Mar Mediterrani", 2.6, 38.3, 90], ["Oceà Atlàntic", -10.1, 42.0, 70]].forEach(([text, lon, lat, size]) => {
@@ -127,6 +134,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     county.glyphs = node("g", { class: "glyphs" }, county.group);
     county.label = node("text", { class: "label", "text-anchor": "middle" }, county.group);
     county.label.textContent = county.name;
+    county.clip = node("path", {}, node("clipPath", { id: `cp-${county.code}-${uid}` }, defs));
     county.h = 0; county.drawn = -1; county.lift = 0; county.liftTarget = 0;
     county.from = 0; county.target = 0; county.t0 = 0; county.dur = 0; county.value = null; county.colour = NO_DATA_COLOUR;
   });
@@ -242,6 +250,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     camera.y = Math.min(maxY, Math.max(minY, camera.y));
   }
 
+  let pendingFit = null;
   let lastK = 0;
   function applyCamera(time = 0) {
     const drift = state.ambient ? Math.sin(time / 9000) * 90 : 0;
@@ -250,6 +259,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     const cloudDrift = (time / 1000) * 7;
     cloudGroup.setAttribute("transform", `translate(${((camera.x + drift) * f + cloudDrift).toFixed(1)} ${(camera.y * f).toFixed(1)}) scale(${(camera.k * f).toFixed(4)})`);
     cloudGroup.style.opacity = String(Math.max(0, Math.min(0.95, (1.45 - camera.k) * 1.4)));
+    host.classList.toggle("far", camera.k < 0.3);
     if (Math.abs(camera.k - lastK) > 0.002) {
       svg.style.setProperty("--inv", (1 / camera.k).toFixed(3));
       lastK = camera.k;
@@ -280,6 +290,8 @@ export function createScene(host, geojson, { interactive = true, ambient = false
         c.drawn = total;
         c.top.setAttribute("d", topPath(c.rings, total));
         c.tex.setAttribute("d", c.top.getAttribute("d"));
+        c.clip.setAttribute("d", c.top.getAttribute("d"));
+        c.relief?.setAttribute("transform", `translate(${PROJ.ox} ${(PROJ.oy - total).toFixed(1)}) scale(1 ${PROJ.tilt})`);
         const [a, b] = sidePaths(c.rings, total);
         c.sideA.setAttribute("d", a);
         c.sideB.setAttribute("d", b);
@@ -364,10 +376,11 @@ export function createScene(host, geojson, { interactive = true, ambient = false
   function fitTarget(shiftX = 0, fill = 0.9) {
     const { width, height } = viewport();
     const box = territoryBox();
-    const k = Math.min((width - shiftX) / (box.x1 - box.x0), height / (box.y1 - box.y0)) * fill;
+    const room = width - shiftX - api.insetRight;        // the part of the map that no panel covers
+    const k = Math.min(room / (box.x1 - box.x0), height / (box.y1 - box.y0)) * fill;
     return {
       k,
-      x: shiftX + (width - shiftX) / 2 - ((box.x0 + box.x1) / 2) * k,
+      x: shiftX + room / 2 - ((box.x0 + box.x1) / 2) * k,
       y: height / 2 - ((box.y0 + box.y1) / 2) * k,
     };
   }
@@ -493,9 +506,30 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     }
   }
 
+  // ----- relief shading (optional: only if data/relief.json exists)
+  loadRelief().then((relief) => {
+    if (!relief || destroyed) return;
+    const picture = (id, r) => node("image", { id: `${id}-${uid}`, href: r.url, x: r.x.toFixed(1), y: r.y.toFixed(1),
+      width: r.width.toFixed(1), height: r.height.toFixed(1), preserveAspectRatio: "none" }, defs);
+    picture("rel-ib", relief.iberia);
+    picture("rel-cat", relief.catalonia);
+    landShapes.forEach(({ land, d, height }, i) => {
+      node("path", { d }, node("clipPath", { id: `cl-${uid}-${i}` }, defs));
+      const g = node("g", { class: "relief", "clip-path": `url(#cl-${uid}-${i})` }, land);
+      node("use", { href: `#rel-ib-${uid}`, transform: `translate(${PROJ.ox} ${(PROJ.oy - height).toFixed(1)}) scale(1 ${PROJ.tilt})` }, g);
+    });
+    counties.forEach((c) => {
+      const g = node("g", { class: "relief", "clip-path": `url(#cp-${c.code}-${uid})` }, c.group);
+      c.group.insertBefore(g, c.tex);
+      c.relief = node("use", { href: `#rel-cat-${uid}` }, g);
+      c.drawn = -1; // redraw once to place it
+    });
+    schedule();
+  });
+
   // ----------------------------------------------------------------- public
   const api = {
-    svg, host, counties, camera, inset: 0, landPaths,
+    svg, host, counties, camera, inset: 0, insetRight: 0, landPaths,
     on(event, fn) { state.listeners[event].push(fn); },
 
     /** values: {code: 0..1 | null}; glyphs: {code: "solar" | "wind" | "hydro"} */
@@ -555,7 +589,7 @@ export function createScene(host, geojson, { interactive = true, ambient = false
       if (!county) return;
       const { width, height } = viewport();
       const [sx, sy] = iso(county.centre[0], county.centre[1], 60);
-      const cx = width / 2 + api.inset / 2;
+      const cx = (api.inset + width - api.insetRight) / 2;
       flyTo({ k: zoom, x: cx - sx * zoom, y: height / 2 - sy * zoom }, 850);
     },
 
@@ -567,6 +601,8 @@ export function createScene(host, geojson, { interactive = true, ambient = false
 
     zoomBy(factor) { const r = viewport(); zoomAt(factor, r.width / 2, r.height / 2); },
     fit(animate = true, shiftX = api.inset, fill = 0.9) {
+      const { width, height } = viewport();
+      if (!width || !height) { pendingFit = [shiftX, fill]; return; }   // still being laid out: fit as soon as it has a size
       const target = fitTarget(shiftX, fill);
       if (animate) flyTo(target, 700); else { Object.assign(camera, target); clamp(); applyCamera(); emitCamera(); }
     },
@@ -584,10 +620,16 @@ export function createScene(host, geojson, { interactive = true, ambient = false
     },
     get timeOfDay() { return state.tod; },
     get selected() { return state.selected; },
-    destroy() { cancelAnimationFrame(frame); host.replaceChildren(); host.classList.remove("scene-host"); },
+    destroy() { destroyed = true; resizeObserver.disconnect(); cancelAnimationFrame(frame); host.replaceChildren(); host.classList.remove("scene-host"); },
   };
 
-  new ResizeObserver(() => { clamp(); applyCamera(); emitCamera(); }).observe(host);
+  const resizeObserver = new ResizeObserver(() => {
+    if (destroyed) return;
+    const { width, height } = viewport();
+    if (pendingFit && width && height) { const [shiftX, fill] = pendingFit; pendingFit = null; api.fit(false, shiftX, fill); return; }
+    clamp(); applyCamera(); emitCamera();
+  });
+  resizeObserver.observe(host);
   api.fit(false);
   applyCamera();
   schedule();

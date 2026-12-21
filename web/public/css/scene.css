@@ -1,0 +1,94 @@
+/* Isometric scene (map, login diorama, county header): sea, land, counties, glyphs, landmarks, time of day. */
+/* -------------------------------------------------------------- scene shared */
+.scene-host { position: relative; overflow: hidden; touch-action: none; user-select: none; outline: none; }
+.scene { display: block; }
+.scene .sea { fill: #9fd0d9; }
+.scene .slab-side { fill: #4f8d9a; }
+.scene .wave { fill: none; stroke: #e6f6f8; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 26 70;
+  animation: wave 6s linear infinite; opacity: .75; }
+@keyframes wave { to { stroke-dashoffset: -96; } }
+.scene .land-top { fill: #dfe3da; stroke: rgba(255, 255, 255, .8); stroke-width: 1.2; transition: fill 600ms ease; }
+.scene .land.spain .land-top { fill: #e6e6da; } .scene .land.france .land-top { fill: #d9ddd5; } .scene .land.portugal .land-top { fill: #d6dbd1; }
+.scene .land-tex { fill: url(#pt-land); pointer-events: none; }
+.scene .land-side.a { fill: #bfc6bb; } .scene .land-side.b { fill: #aab2a6; }
+.scene .geo-label { font-family: var(--font-display); font-weight: 700; fill: rgba(20, 35, 44, .1); letter-spacing: .12em; pointer-events: none; text-transform: uppercase; }
+.scene .shore-halo { fill: none; stroke: #cdeef0; stroke-width: 34; stroke-linejoin: round; opacity: .55; }
+.scene .shadow { fill: rgba(14, 38, 52, .26); transition: opacity 400ms ease; }
+.scene.tod-night .shadow { opacity: 0; }
+.scene .county { cursor: pointer; outline: none; }
+.scene .top { fill: #dfe7e4; stroke: rgba(255, 255, 255, .85); stroke-width: 1.4; stroke-linejoin: round; transition: fill 520ms ease; }
+.scene .side { fill: #b9c3bf; transition: fill 520ms ease; }
+.scene .tex { pointer-events: none; }
+.scene .county.selected .top { stroke: var(--ink); stroke-width: 2.4; }
+.scene .county:focus-visible .top { stroke: var(--ink); stroke-width: 3; }
+.scene .label { pointer-events: none; font-family: var(--font-ui); font-weight: 600; fill: var(--ink); opacity: 0;
+  font-size: calc(13px * var(--inv, 1)); paint-order: stroke; stroke: rgba(250, 251, 250, .92); stroke-width: calc(4px * var(--inv, 1));
+  stroke-linejoin: round; transition: opacity 160ms ease; }
+.scene.show-labels .label, .scene .county.selected .label, .scene .county:hover .label, .scene .county.is-top .label { opacity: 1; }
+.scene .glyphs { pointer-events: none; }
+.scene .g-shadow { fill: rgba(20, 35, 44, .2); }
+.scene .g-post { stroke: #3a4a54; stroke-width: 2; } .scene .g-panel { fill: #1f3a5c; stroke: #0f2038; stroke-width: .8; }
+.scene .g-panel-edge { fill: none; stroke: var(--sol); stroke-width: 1.4; }
+.scene .g-tower { fill: #f2f6f6; stroke: #7c8f95; stroke-width: .6; }
+.scene .g-blades path { fill: #fafbfa; stroke: #55676f; stroke-width: .6; }
+.scene .g-blades { animation: spin var(--spin, 3s) linear infinite; }
+.scene .g-hub { fill: var(--ink); }
+.scene .g-water { fill: var(--aigua); } .scene .g-water-side { fill: #1d5d9e; } .scene .g-water-side.b { fill: #174b80; }
+.scene .g-wave { fill: none; stroke: #e8f3ff; stroke-width: 1.4; stroke-linecap: round; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.scene .cloud ellipse { fill: #fff; }
+.scene .clouds { pointer-events: none; transition: opacity 300ms ease; }
+.scene-host.dragging { cursor: grabbing; }
+.scene-host:not(.dragging) { cursor: grab; }
+/* ---- landmarks: rivers, wind, mini skylines */
+.scene .river { fill: none; stroke: #4aa3ee; stroke-width: var(--w, 3); stroke-linecap: round; stroke-linejoin: round; opacity: .38;
+  stroke-dasharray: 14 10; animation: flow 2.4s linear infinite; transition: opacity 500ms ease; }
+.scene[data-tech="hydro"] .river { opacity: .95; stroke: #bfe0ff; }
+@keyframes flow { to { stroke-dashoffset: -24; } }
+.scene .wind-line { fill: none; stroke: #ffffff; stroke-width: 2.2; stroke-linecap: round; opacity: 0; stroke-dasharray: var(--len, 60) 400;
+  animation: gust 4.6s linear infinite; animation-delay: var(--d, 0s); transition: opacity 500ms ease; pointer-events: none; }
+.scene[data-tech="wind"] .wind-line { opacity: .85; }
+@keyframes gust { from { stroke-dashoffset: 120; } to { stroke-dashoffset: -420; } }
+.scene .city { pointer-events: none; }
+.scene .bld-front { fill: #c9d3d8; } .scene .bld-top { fill: #eef3f5; }
+.scene .win { fill: rgba(20, 35, 44, .22); transition: fill 500ms ease, filter 500ms ease; }
+.scene.tod-night .win { fill: #ffe38a; filter: drop-shadow(0 0 2px #ffcf4d); }
+.scene.tod-night .bld-front { fill: #3b4b58; } .scene.tod-night .bld-top { fill: #55687a; }
+.scene .city-label { font-family: var(--font-ui); font-weight: 650; font-size: calc(11px * var(--inv, 1)); fill: var(--ink); opacity: 0;
+  paint-order: stroke; stroke: rgba(250, 251, 250, .92); stroke-width: calc(3.5px * var(--inv, 1)); transition: opacity 200ms ease; }
+.scene.show-labels .city-label { opacity: 1; }
+
+/* ---- time of day: tint over the whole map + night palette */
+.scene-host::after { content: ""; position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; background: var(--tint, transparent);
+  transition: background-color 900ms ease, background 900ms ease; }
+.scene-host[data-tod="morning"] { --tint: rgba(255, 224, 170, .28); }
+.scene-host[data-tod="evening"] { --tint: rgba(255, 150, 90, .38); }
+.scene-host[data-tod="night"] { --tint: rgba(40, 70, 140, .5); }
+.scene.tod-night .sea { fill: #0f3346; } .scene.tod-night .wave { stroke: #5aa0c0; opacity: .5; }
+.scene.tod-night .land-top { fill: #36483f; } .scene.tod-night .shore-halo { stroke: #1e5a70; }
+.scene.tod-night .g-panel { fill: #0c1a30; }
+/* ---- keep panning smooth: the ambient dashes (waves, rivers, wind) rest while the map is dragged or very far away */
+.scene-host.dragging .wave, .scene-host.dragging .river, .scene-host.dragging .wind-line,
+.scene-host.far .wave, .scene-host.far .river, .scene-host.far .wind-line { animation-play-state: paused; }
+.scene .relief { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .scene .wave, .scene .g-blades, .scene .river, .scene .wind-line { animation: none; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- 3D scene (terrain3d.js) */
+.scene3d { background: var(--sky, #dde8ee); }
+.scene3d-canvas { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
+.scene3d::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(8, 18, 28, .22) 100%); }
+.m3-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.m3-label { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 200ms ease; will-change: transform; white-space: nowrap;
+  background: var(--surface, #fff); color: var(--ink, #14232c); border-radius: 9px; padding: 4px 9px 4px 10px; font-size: .78rem; line-height: 1.2;
+  box-shadow: 0 0 0 1px rgba(20, 35, 44, .14), 0 8px 18px -10px rgba(20, 35, 44, .6); display: flex; gap: 7px; align-items: baseline; }
+.m3-label b { font-family: var(--font-display); font-weight: 650; font-size: .86rem; }
+.m3-label span { font-variant-numeric: tabular-nums; color: var(--ink-3, #566770); font-weight: 600; }
+.m3-label::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; box-shadow: 2px 2px 3px -2px rgba(20, 35, 44, .5); }
+.m3-label.is-sel { background: var(--ink, #14232c); color: var(--surface, #fff); }
+.m3-label.is-sel span { color: #fcdd09; }
+.m3-geo { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 300ms ease; white-space: nowrap; will-change: transform;
+  font-family: var(--font-display); font-weight: 700; font-size: .86rem; letter-spacing: .32em; text-transform: uppercase; color: var(--ink, #14232c); opacity: 0;
+  text-shadow: 0 0 10px var(--sky, #fff), 0 0 3px var(--sky, #fff); mix-blend-mode: normal; }
+.m3-geo.sea { font-style: italic; letter-spacing: .22em; font-weight: 600; color: var(--ink-2, #3d505b); }
+.m3-geo.tiny { font-size: .62rem; letter-spacing: .18em; }

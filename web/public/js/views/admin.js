@@ -1,18 +1,19 @@
 // Panell d'administració: usuaris (CRUD), càrregues amb progrés en directe, dades en brut i estadístiques d'ús.
 import { api, caDetail, streamEvents } from "../api.js";
+import { lineChart } from "../charts.js";
 import { icon } from "../icons.js";
-import { $, SERIES, TECH_NAME, chart, esc, fmt, fmtDate, pager, showError, toast } from "../ui.js";
+import { $, TECH_NAME, esc, fmt, fmtDate, pager, showError, toast } from "../ui.js";
 
 // ------------------------------------------------------------------ users
 export async function users(main, page = 1) {
   const filters = users.filters ||= { role: "", q: "", include_deleted: false };
   const data = await api.get("/users", { page, limit: 15, role: filters.role, q: filters.q,
     include_deleted: filters.include_deleted || undefined });
-  main.innerHTML = `<div class="row spread"><h1>Usuaris</h1><button class="primary" id="new">${icon("plus", 16)}Nou usuari</button></div>
+  main.innerHTML = `<div class="page-head"><h1>Usuaris</h1><button class="primary" id="new">${icon("plus", 16)}Nou usuari</button></div>
     <div class="filters"><label>Cerca <input name="q" value="${esc(filters.q)}" placeholder="correu o nom"></label>
       <label>Rol <select name="role"><option value="">tots</option>
         ${["user", "admin"].map((r) => `<option value="${r}" ${filters.role === r ? "selected" : ""}>${ROLE[r]}</option>`).join("")}</select></label>
-      <label><span><input type="checkbox" name="include_deleted" ${filters.include_deleted ? "checked" : ""}> mostra els esborrats</span></label></div>
+      <label class="check"><span><input type="checkbox" name="include_deleted" ${filters.include_deleted ? "checked" : ""}> mostra els esborrats</span></label></div>
     <div class="card"><table><thead><tr><th>ID</th><th>Correu</th><th>Nom</th><th>Rol</th><th>Estat</th>
       <th>Darrera entrada</th><th></th></tr></thead><tbody>${data.items.map((u) => `<tr>
       <td>${u.id}</td><td>${esc(u.email)}</td><td>${esc(u.full_name)}</td>
@@ -20,9 +21,9 @@ export async function users(main, page = 1) {
         `<option value="${r}" ${u.role === r ? "selected" : ""}>${ROLE[r]}</option>`).join("")}</select></td>
       <td>${u.deleted_at ? '<span class="badge bad">esborrat</span>' : u.is_active ? '<span class="badge good">actiu</span>' : '<span class="badge warn">desactivat</span>'}</td>
       <td class="small">${fmtDate(u.last_login_at)}</td>
-      <td class="row">${u.deleted_at ? "" : `<button class="link" data-edit="${u.id}">Edita</button>
+      <td><div class="row">${u.deleted_at ? "" : `<button class="link" data-edit="${u.id}">Edita</button>
         <button class="link" data-toggle="${u.id}" data-active="${u.is_active}">${u.is_active ? "Desactiva" : "Activa"}</button>
-        <button class="link" data-del="${u.id}">Esborra</button>`}</td></tr>`).join("")}</tbody></table>
+        <button class="link" data-del="${u.id}">Esborra</button>`}</div></td></tr>`).join("")}</tbody></table>
       <div id="pager"></div></div>
     <dialog id="dlg"><form method="dialog" id="uform"><h2 id="dlg-title">Nou usuari</h2>
       <label>Correu <input name="email" type="email" required></label>
@@ -107,7 +108,7 @@ export async function etl(main) {
   watcher?.abort();
   const health = await fetch("/api/health").then((r) => r.json());
   const histories = await Promise.all(Object.keys(SOURCES).map((s) => api.get(`/etl/${s}/history`, { limit: 8 })));
-  main.innerHTML = `<h1>Fonts de dades i càrregues</h1>
+  main.innerHTML = `<header class="page-head"><h1>Fonts de dades i càrregues</h1></header>
     <div class="grid kpis">
       <div class="card kpi"><div class="label">Base de dades</div><div class="value">${esc(st(health.database.status))}</div>
         <div class="sub">${health.database.latency_ms ?? "–"} ms de resposta</div></div>
@@ -177,7 +178,7 @@ export async function raw(main, page = 1) {
   const data = await api.get(`/admin/raw/${f.dataset}`, { page, limit: 50, county: f.county || undefined,
     technology: ["energy_projects", "capacity_aggregates"].includes(f.dataset) ? f.technology || undefined : undefined });
   const columns = data.items.length ? Object.keys(data.items[0]) : [];
-  main.innerHTML = `<h1>Dades en brut</h1>
+  main.innerHTML = `<header class="page-head"><h1>Dades en brut</h1></header>
     <div class="filters"><label>Conjunt de dades <select name="dataset">${["weather_daily", "river_discharge_daily", "energy_projects",
       "capacity_aggregates"].map((d) => `<option ${f.dataset === d ? "selected" : ""}>${d}</option>`).join("")}</select></label>
       <label>Codi de comarca <input name="county" value="${esc(f.county)}" placeholder="p. ex. 33" maxlength="2" size="4"></label>
@@ -198,7 +199,7 @@ export async function usage(main) {
   const hours = usage.hours ||= 24;
   const data = await api.get("/admin/usage", { hours });
   const t = data.totals;
-  main.innerHTML = `<div class="row spread"><h1>Ús de la plataforma</h1>
+  main.innerHTML = `<div class="page-head"><h1>Ús de la plataforma</h1>
     <label>Finestra <select id="hours">${[1, 6, 24, 168, 720].map((h) => `<option value="${h}" ${h === hours ? "selected" : ""}>darreres ${h} h</option>`).join("")}</select></label></div>
     <div class="grid kpis">
       <div class="card kpi"><div class="label">Peticions</div><div class="value">${fmt(t.requests, 0)}</div></div>
@@ -209,7 +210,7 @@ export async function usage(main) {
         <div class="sub">aquest procés: ${data.analytics_cache.hits} encerts / ${data.analytics_cache.misses} fallades</div></div>
     </div>
     <div class="grid two" style="margin-top:16px">
-      <div class="card"><h2>Peticions per hora</h2><div class="chart-box"><canvas id="timeline"></canvas></div></div>
+      <div class="card"><h2>Peticions per hora</h2><div id="timeline" style="margin-top:10px"></div></div>
       <div class="card"><h2>Peticions per usuari (els 50 primers)</h2><div class="table-wrap" style="max-height:300px"><table>
         <thead><tr><th>Usuari</th><th class="num">Peticions</th><th class="num">Errors</th></tr></thead><tbody>
         ${data.per_user.map((u) => `<tr><td>${esc(u.email || "anònim")}</td><td class="num">${fmt(u.requests, 0)}</td>
@@ -222,14 +223,9 @@ export async function usage(main) {
       <td class="num">${fmt(e.error_rate * 100, 1)} %</td><td class="num">${fmt(e.avg_ms, 1)}</td>
       <td class="num">${fmt(e.p50_ms, 1)}</td><td class="num">${fmt(e.p95_ms, 1)}</td><td class="num">${fmt(e.max_ms, 0)}</td></tr>`).join("")}
       </tbody></table></div></div>`;
-  chart($("#timeline"), {
-    type: "line",
-    data: { labels: data.timeline.map((p) => String(p.hour).slice(5, 16).replace("T", " ")),
-      datasets: [
-        { label: "Peticions", data: data.timeline.map((p) => p.requests), borderColor: SERIES[0], backgroundColor: SERIES[0] },
-        { label: "Errors", data: data.timeline.map((p) => p.errors), borderColor: "#b42f26", backgroundColor: "#b42f26" },
-      ] },
-    options: { scales: { y: { beginAtZero: true, title: { display: true, text: "peticions" } } } },
-  });
+  lineChart($("#timeline"), { height: 240, unit: "peticions", format: (v) => fmt(v, 0), label: "Peticions per hora",
+    xFormat: (x) => String(x).slice(5, 16).replace("T", " "),
+    series: [{ name: "Peticions", color: "#2d7dd2", points: data.timeline.map((p) => ({ x: p.hour, y: p.requests })) },
+      { name: "Errors", color: "#b42f26", points: data.timeline.map((p) => ({ x: p.hour, y: p.errors })) }] });
   $("#hours").addEventListener("change", (e) => { usage.hours = Number(e.target.value); usage(main); });
 }

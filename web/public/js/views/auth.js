@@ -3,6 +3,8 @@ import { api, caDetail, session } from "../api.js";
 import { flagBand } from "../brand.js";
 import { icon } from "../icons.js";
 import { createScene } from "../scene.js";
+import { createTerrainScene, webglAvailable } from "../terrain3d.js";
+import { onTheme, theme } from "../theme.js";
 import { $, showError, toast } from "../ui.js";
 
 let geojsonPromise;
@@ -24,7 +26,6 @@ async function shell(main, { title, lede, form, alt }) {
   </section>`;
   geojsonPromise ??= fetch("/data/comarques.geojson").then((r) => r.json());
   const geojson = await geojsonPromise;
-  const scene = createScene($("#stage"), geojson, { interactive: false, ambient: true });
   const values = {};
   const glyphs = {};
   geojson.features.forEach((f) => {
@@ -32,9 +33,22 @@ async function shell(main, { title, lede, form, alt }) {
     values[code] = 0.15 + pseudo(code) * 0.8;
     glyphs[code] = TECHS[Math.floor(pseudo(code + 7) * 3)];
   });
+  const shift = window.innerWidth > 760 ? Math.min(520, window.innerWidth * 0.34) : 0;
+  let scene = null;
+  if (webglAvailable()) {
+    try { scene = await createTerrainScene($("#stage"), geojson, { interactive: false, ambient: true, theme: theme(), pixelRatio: 1.3 }); } catch (error) { console.warn("3D map unavailable", error); }
+  }
+  if (scene) {
+    scene.setValues(values, { tech: "all", glyphs, animate: false });
+    scene.setInsets(shift, 0);
+    scene.fit(false, 0.9, 1.1);
+    const stop = onTheme((name) => scene.setTheme(name));
+    main.cleanup = () => { stop(); scene.destroy(); };
+    return scene;
+  }
+  scene = createScene($("#stage"), geojson, { interactive: false, ambient: true });
   scene.setValues(values, { tech: "all", glyphs });
   scene.setTimeOfDay("noon");
-  const shift = window.innerWidth > 760 ? Math.min(520, window.innerWidth * 0.34) : 0;
   scene.fit(false, shift, 1.25);
   main.cleanup = () => scene.destroy();
   return scene;

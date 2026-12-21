@@ -1,21 +1,51 @@
-# 9 · Ús de la IA a la interfície
+# 9 Ús de la IA a la interfície
 
-**Propietari:** Otto. **Extensió:** 1 pàgina. **Base:** [../ai-usage.md](../ai-usage.md).
+Hem fet servir intel·ligència artificial generativa per construir bona part de la interfície i del codi, i
+l'enunciat demana declarar-ho. Aquí expliquem què vam fer servir, amb quins missatges i què vam haver de corregir.
 
-**Això és obligatori i ha de ser sincer**: l'enunciat considera frau no declarar-ho.
+## 9.1 Eines i models
 
-## Què ha de dir
+**Taula 8. Eines i ús.**
 
-1. **Eines i models** (taula 8): Claude (Claude Code) i quins models, per a què (web, mapa, textos, proves, documentació).
-2. **Prompts representatius** (no tots): 4–6 amb la frase real que vam escriure. Exemples de la feina feta:
-   - "fer la web molt interactiva i isomètrica, arrossegable, amb el mapa de Catalunya";
-   - "la web en català, amb la senyera com a logo i animacions als botons";
-   - "posar el nord amunt i que es vegi la forma de la península amb Catalunya ressaltada".
-3. **Exemples de codi generat** (2): per exemple `web/public/js/scene.js` (el mapa) i el client de reintents.
-4. **Què va funcionar i què no**: errors que vam haver de corregir (mostrar-ne 3–4, amb com els vam detectar).
-5. **Què hem verificat nosaltres** (proves manuals, lectura del codi, revisió creuada).
-6. **Avaluació crítica**: on ajuda i on cal vigilar.
+| Eina | Model | Per a què |
+|---|---|---|
+| Claude Code (aplicació d'escriptori) | Claude Sonnet 5.5 | Web (atles, login, pàgines), disseny i marca, textos, proves, documentació |
+| Claude Code (extensió de VS Code) | Claude Opus 5.5 | Primera implementació de la plataforma (API, ingestió, gRPC, tests i Docker) |
 
-## Taules suggerides
+## 9.2 Missatges representatius
 
-- Taula 8: eines, models i ús.
+Aquests són alguns dels missatges reals (de l'Otto) que van guiar el disseny de la web:
+
+1. *"la web ha de ser un arrossegable enorme del mapa, un mapa molt gran de Catalunya, … amb estructura,
+   animacions fluides, patrons, estil de marca, colors definits, tipografia adequada."*
+2. *"gira el mapa, que el sud de Catalunya quedi a l'eix y recte, com el mapa normal … que només es vegi ressaltada
+   Catalunya … que el logo siguin alguna cosa relacionada amb el català, com la senyera … millora els botons …
+   la web en català."*
+3. *"millora el mapa el màxim que puguis, el més realista possible i dinàmic i modern."*
+4. Revisió: *"revisa que tot el back està bé i que estigui tot llest per a l'entrega."*
+
+## 9.3 Exemples de codi generat
+
+- `web/public/js/scene.js` i `web/public/js/iso.js`: el mapa. Projecció amb el nord amunt, extrusió de les comarques com
+  a blocs, ombres, rius i vent, càmera arrossegable amb inèrcia i zoom.
+- `web/public/js/brand.js`: el logotip amb la senyera i el carregador de les nou franges.
+- `backend/wpw/ingestion/http_client.py`: reintents amb espera creixent i circuit breaker.
+
+## 9.4 Què va funcionar i què no
+
+- **Va funcionar:** poder demanar una pantalla sencera i ajustar-la per iteracions; generar els tests amb el codi.
+- **Vam haver de corregir:**
+  - El primer mapa girava el territori 45° i no era el que volíem; ho vam demanar d'una altra manera (nord amunt).
+  - Una protecció de secrets feia caure la ingestió; ho vam detectar en arrencar un clon net i la vam fer per servei.
+  - Les pàgines `/docs` de l'API carregaven fitxers d'un CDN i es veien en blanc amb la VPN; ara van dins l'API.
+  - Alguns textos de l'API sortien en anglès a la web en català; vam afegir una traducció a la interfície.
+- **Què hem verificat nosaltres:** hem provat la web al navegador en pantalla d'ordinador i de mòbil, hem passat els
+  45 tests, hem arrencat un clon net i hem llegit el codi de les parts que hem de defensar. *(Otto: afegeix aquí què
+  has comprovat tu mateix.)*
+
+## 9.5 Avaluació crítica
+
+La IA accelera molt la feina, però **no sap per si sola què volem**: cal explicar-li el context, revisar el resultat i
+provar-lo de veritat (al navegador, amb dades reals). Les errades més greus no van ser de sintaxi sinó de
+suposicions (per exemple, les unitats de les dades o el secret que no existia en un servei). Per això tots dos hem de
+saber explicar el codi i no donar res per bo només perquè "funciona".

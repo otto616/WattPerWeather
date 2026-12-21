@@ -144,7 +144,12 @@ botó, **no es duplica res** perquè cada petició porta una clau que identifica
 guardades i diu quina antiguitat tenen, i `/health` diu que la ingestió no està disponible. Si el que cau és una
 font externa, la càrrega **es reintenta amb espera creixent** i, si segueix fallant, un **circuit breaker** deixa de
 cridar-la una estona perquè no es quedi tot penjat."
-**Recuperació:** `docker compose start ingestion`.
+**Recuperació:** `docker compose start ingestion` (en menys d'un segon `/health` torna a estar bé).
+
+**[si hi ha temps]** "I ens ha passat de veritat: des del 16 de desembre, la Generalitat ha tancat el conjunt
+d'autoconsum (ara demana usuari). La plataforma no s'ha trencat: no reintenta un 403, només falla aquell pas, la càrrega
+queda *parcial* i no s'esborra res. Perquè una instal·lació nova no es quedi sense aquestes dades, portem al repo
+una còpia de l'última baixada bona i ho diem a la càrrega."
 
 > **Pla B si Docker no deixa aturar contenidors:** ensenyar la captura i fer servir l'escenari B en un contenidor nou.
 
@@ -154,23 +159,26 @@ cridar-la una estona perquè no es quedi tot penjat."
 
 | 50 usuaris | Peticions per segon | Latència p95 |
 |---|---|---|
-| Sense cache | 145 | 140 ms |
-| Amb cache | 162 | 8 ms |
+| Sense cache | 158 | 31 ms |
+| Amb cache | 165 | 8 ms |
 
-> Aquestes xifres són les del test de l'Unai a la seva màquina; **s'actualitzen amb la prova final (U6)**.
+> Prova final del 20/12 amb el codi que s'entrega (`docs/loadtest.md`). El 15/12 la versió sense cache donava 140 ms;
+> si ho pregunten: la mesura que ha canviat és la de sense cache, no sabem aïllar-ne una sola causa i ho diem.
 
 **El que diu:**
 "Hem fet proves de càrrega amb Locust, amb **10 i 50 usuaris** durant un minut, només contra la nostra plataforma.
 Vam veure que el coll d'ampolla era que **recalculàvem l'anàlisi a cada petició**. Hi hem posat una memòria cau que
-s'esborra quan una càrrega acaba bé. Resultat: **amb 50 usuaris, el p95 baixa de 140 a 8 mil·lisegons**
-i no hi ha errors. Ho hem provat en local, no en un servidor real, i ho diem."
+s'esborra quan una càrrega acaba bé. Resultat: **amb 50 usuaris, la mediana passa de 14 a 3 mil·lisegons i el p95 de 31 a 8**,
+i no hi ha cap error. La base de dades no era el problema: cada consulta triga menys de 5 mil·lisegons; el que costava
+era fer-les totes i calcular les puntuacions a cada petició. Ho hem provat en local, no en un servidor real, i ho diem."
 
 ### Diapositiva 10 · Qualitat (30 s)
 
-**Què es veu:** quatre icones amb una frase: *45 tests*, *CI*, *cap secret al repo*, *logs amb request_id*.
+**Què es veu:** quatre icones amb una frase: *77 tests a tres nivells*, *CI*, *cap secret al repo*, *logs amb request_id*.
 
 **El que diu:**
-"Tenim **45 tests automàtics** i una integració contínua que els passa a cada push. Les contrasenyes es guarden
+"Tenim **77 tests automàtics a tres nivells**: amb una base de dades en memòria, amb PostgreSQL de veritat i,
+a la integració contínua, una prova de fum que arrenca tota la plataforma i la prova de punta a punta. Les contrasenyes es guarden
 amb bcrypt amb sal i els secrets estan fora del repo, en variables d'entorn. Els logs són JSON i **cada petició
 porta un identificador** que surt a totes les seves línies, i mai hi surten contrasenyes ni tokens."
 

@@ -6,7 +6,7 @@
  │ Browser  │ ───────▶ │ web (nginx) │ ─────────────────▶ │ api (FastAPI)    │ ──────▶ │ db         │
  │ user /   │          │ HTML/JS,    │   (same origin)    │ JWT · roles ·    │         │ PostgreSQL │
  │ admin    │          │ Leaflet,    │                    │ analytics ·      │         │ 16         │
- └──────────┘          │ Chart.js    │                    │ /health · /etl/* │         └────────────┘
+ └──────────┘          │ SVG charts  │                    │ /health · /etl/* │         └────────────┘
                        └─────────────┘                    └────────┬─────────┘               ▲
           published: 8080 (web), 8000 (api)                        │ gRPC (internal network,   │ SQL
                                                                    │ shared secret, deadline)  │
@@ -40,7 +40,7 @@ ingestion; `egress` lets only the ingestion service reach the internet;
 | Server-side aggregation (SoQL) of the large registers | 143k / 250k rows become ~2k: less traffic, faster, within rate limits | downloading every row |
 | Analytics computed on request + versioned in-memory cache | data changes only when an ETL finishes; cache key includes the last finished run | materialised views (more moving parts for 43 counties) |
 | Usage statistics buffered and written in batches | no extra DB write per request | synchronous insert per request (measured bottleneck risk under load) |
-| Vanilla JS + Leaflet + Chart.js behind nginx | no build step; same-origin `/api` proxy, so CORS is only for development | React SPA (build tooling, not needed for this size) |
+| Vanilla JS, SVG map and charts of its own, behind nginx | no build step; same-origin `/api` proxy, so CORS is only for development | React SPA (build tooling, not needed for this size) |
 | JWT access (15 min) + refresh (7 days) with rotation and reuse detection | short-lived access, revocable refresh | server sessions (stateful) |
 
 ## Request flow examples
