@@ -65,6 +65,10 @@ REFERENCES = [
 
 counter = {"field": 0}
 LANG = "ca"
+BODY = 10.5
+PIC_W, PIC_H = 15.5, 20.0
+LIST_FIGS = True
+H1_BREAK = True
 SRC = INFORME
 TXT = {
     "ca": dict(fig="Figura", tab="Taula", code="Quadre de codi", contents="Índex", figlist="Llista de figures", refs="13 Referències",
@@ -108,7 +112,7 @@ REFERENCES_EN = [
 
 
 # ---------------------------------------------------------------- low level helpers
-def run_fmt(run, size=11, bold=False, italic=False, font=SERIF):
+def run_fmt(run, size=BODY, bold=False, italic=False, font=SERIF):
     run.font.name = font
     run._element.rPr.rFonts.set(qn("w:eastAsia"), font)
     run.font.size = Pt(size)
@@ -117,7 +121,7 @@ def run_fmt(run, size=11, bold=False, italic=False, font=SERIF):
     run.font.color.rgb = BLACK
 
 
-def add_field(paragraph, instr, cached="", size=11, bold=False, font=SERIF, dirty=False):
+def add_field(paragraph, instr, cached="", size=BODY, bold=False, font=SERIF, dirty=False):
     """A complex field with a cached result, so any editor shows something sensible."""
     def fld(kind):
         r = paragraph.add_run()
@@ -141,7 +145,7 @@ def add_field(paragraph, instr, cached="", size=11, bold=False, font=SERIF, dirt
     fld("end")
 
 
-def inline(paragraph, text, size=11, base_bold=False, base_italic=False, font=SERIF):
+def inline(paragraph, text, size=BODY, base_bold=False, base_italic=False, font=SERIF):
     text = re.sub(r"\[([^\]]+)\]\((https?://[^)]+)\)", r"\1", text)
     for part in re.split(r"(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)", text):
         if not part:
@@ -156,7 +160,7 @@ def inline(paragraph, text, size=11, base_bold=False, base_italic=False, font=SE
             r = paragraph.add_run(part); run_fmt(r, size, base_bold, base_italic, font)
 
 
-def para(doc, text="", size=11, align=WD_ALIGN_PARAGRAPH.JUSTIFY, bold=False, italic=False, space_after=6, keep_next=False, style=None):
+def para(doc, text="", size=BODY, align=WD_ALIGN_PARAGRAPH.JUSTIFY, bold=False, italic=False, space_after=6, keep_next=False, style=None):
     p = doc.add_paragraph(style=style)
     p.alignment = align
     p.paragraph_format.space_after = Pt(space_after)
@@ -164,6 +168,9 @@ def para(doc, text="", size=11, align=WD_ALIGN_PARAGRAPH.JUSTIFY, bold=False, it
     if text:
         inline(p, text, size, bold, italic)
     return p
+
+
+title_first = [True]
 
 
 def heading(doc, text, level):
@@ -175,8 +182,9 @@ def heading(doc, text, level):
     p.paragraph_format.space_before = Pt(18 if level == 1 else 12)
     p.paragraph_format.space_after = Pt(8 if level == 1 else 4)
     p.paragraph_format.keep_with_next = True
-    if level == 1:
+    if level == 1 and (H1_BREAK or title_first[0]):
         p.paragraph_format.page_break_before = True
+        title_first[0] = False
     return p
 
 
@@ -225,7 +233,7 @@ def picture(doc, path: Path):
     im.save(buf, "JPEG", quality=82)
     buf.seek(0)
     ratio = im.width / im.height
-    width = min(15.5, 20.0 * ratio)
+    width = min(PIC_W, PIC_H * ratio)
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.keep_with_next = True
@@ -304,8 +312,8 @@ def build(out: Path):
     doc = Document()
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Cm(21), Cm(29.7)
-    sec.left_margin = sec.right_margin = Cm(2.5)
-    sec.top_margin = sec.bottom_margin = Cm(2.4)
+    sec.left_margin = sec.right_margin = Cm(2.3)
+    sec.top_margin = sec.bottom_margin = Cm(2.2)
     sec.different_first_page_header_footer = True
     for name in ("Normal", "Caption"):
         st = doc.styles[name]
@@ -366,7 +374,7 @@ def build(out: Path):
                 m = re.match(r"\*\*(?:Figura|Figure) (\d+)\.\*\*\s*(.*)", rest[0])
                 if m:
                     figs.append((int(m.group(1)), m.group(2)))
-    for k, (_, c) in enumerate(FIGURES):
+    for k, (_, c) in enumerate(FIGURES if LIST_FIGS else []):
         figs.append((8 + k, FIGURES_EN[k] if LANG == "en" else c))
     figs.append((100, "Referències"))  # placeholder removed below
     figs = sorted({n: c for n, c in figs if n != 100}.items())
@@ -381,14 +389,15 @@ def build(out: Path):
         q = para(doc, "", align=WD_ALIGN_PARAGRAPH.LEFT, space_after=1)
         q.paragraph_format.left_indent = Cm(0.8 * (level - 1))
         rr = q.add_run(title); run_fmt(rr, 10.5, level == 1)
-    p = para(doc, "", space_after=10)
-    p.paragraph_format.page_break_before = True
-    r = p.add_run(TXT[LANG]["figlist"]); run_fmt(r, 16, True, font=SANS)
-    first = para(doc, "", align=WD_ALIGN_PARAGRAPH.LEFT, space_after=2)
-    add_field(first, f'TOC \\h \\z \\c "{TXT[LANG]["fig"]}"', "", dirty=True)
-    for n, c in figs:
-        q = para(doc, "", align=WD_ALIGN_PARAGRAPH.LEFT, space_after=1)
-        rr = q.add_run(f"{TXT[LANG]['fig']} {n}. {re.sub(r'[*`]', '', c)}"); run_fmt(rr, 10)
+    if LIST_FIGS:
+        p = para(doc, "", space_after=10)
+        p.paragraph_format.page_break_before = True
+        r = p.add_run(TXT[LANG]["figlist"]); run_fmt(r, 16, True, font=SANS)
+        first = para(doc, "", align=WD_ALIGN_PARAGRAPH.LEFT, space_after=2)
+        add_field(first, f'TOC \\h \\z \\c "{TXT[LANG]["fig"]}"', "", dirty=True)
+        for n, c in figs:
+            q = para(doc, "", align=WD_ALIGN_PARAGRAPH.LEFT, space_after=1)
+            rr = q.add_run(f"{TXT[LANG]['fig']} {n}. {re.sub(r'[*`]', '', c)}"); run_fmt(rr, 10)
 
     # ---- body
     for t in texts:
@@ -418,10 +427,14 @@ def build(out: Path):
                     para(doc, text)
             elif kind == "list":
                 ordered, items = rest
-                for item in items:
-                    p = doc.add_paragraph(style="List Number" if ordered else "List Bullet")
+                for n, item in enumerate(items, start=1):
+                    p = doc.add_paragraph(style=None if ordered else "List Bullet")
                     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
                     p.paragraph_format.space_after = Pt(3)
+                    if ordered:                                  # numbers typed so that every list starts at 1
+                        p.paragraph_format.left_indent = Cm(0.9)
+                        p.paragraph_format.first_line_indent = Cm(-0.6)
+                        r = p.add_run(f"{n}. "); run_fmt(r, BODY)
                     inline(p, item)
             elif kind == "table":
                 table(doc, rest[0])
@@ -452,4 +465,5 @@ if __name__ == "__main__":
     if len(sys.argv) > 2 and sys.argv[2] == "en":
         LANG = "en"
         SRC = INFORME / "en"
+        PIC_W, PIC_H, LIST_FIGS, H1_BREAK = 12.5, 8.5, False, False
     build(Path(sys.argv[1]))
