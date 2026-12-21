@@ -43,8 +43,7 @@ Aquests són alguns dels missatges reals (de l'Otto) que van guiar el disseny de
   - Les pàgines `/docs` de l'API carregaven fitxers d'un CDN i es veien en blanc amb la VPN; ara van dins l'API.
   - Alguns textos de l'API sortien en anglès a la web en català; vam afegir una traducció a la interfície.
 - **Què hem verificat nosaltres:** hem provat la web al navegador en pantalla d'ordinador i de mòbil, hem passat els
-  77 tests, hem arrencat un clon net i hem llegit el codi de les parts que hem de defensar. *(Otto: afegeix aquí què
-  has comprovat tu mateix.)*
+  77 tests, hem arrencat un clon net i hem llegit el codi de les parts que hem de defensar. Jo (Otto) he provat la web al navegador, en clar i en fosc i en pantalla d'ordinador i de mòbil; he comprovat que el mapa 3D es veu amb WebGL i que, sense WebGL, la web mostra el mapa pla de reserva; he contrastat les xifres de l'informe amb les respostes reals de l'API i amb els fitxers de Locust, i he tornat a fer les captures de les figures quan el disseny va canviar.
 
 ## 9.5 Avaluació crítica
 

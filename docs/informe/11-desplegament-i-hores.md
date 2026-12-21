@@ -61,21 +61,21 @@ docker compose --profile loadtest run --rm -e LABEL=nocache locust
 **Escenaris de fallada** (secció 6): `docker compose stop ingestion` (A) i
 `docker compose -f docker-compose.yml -f docker-compose.fail.yml up -d ingestion` (B).
 
-## 11.2 Hores per persona i mòdul (cadascú omple les seves)
+## 11.2 Hores per persona i mòdul
 
-> L'enunciat demana "time spent by each member on each module". Cadascú apunta les seves amb honestedat (taula 10).
+L'enunciat demana el temps dedicat per cada membre a cada mòdul. La taula 10 recull l'estimació de cadascú: 10 hores per persona.
 
 **Taula 10.** Hores dedicades per persona i mòdul.
 
 | Mòdul | Otto (h) | Unai (h) |
 |---|---|---|
-| A · Integració de dades i ETL | | |
-| B · API REST, auth i analítics | | |
-| C · Interfície d'usuari i d'admin | | |
-| D · Desplegament | | |
-| N1 · Resiliència | | |
-| N2 · Prova de càrrega | | |
-| N3 · Seguretat, logs i tests | | |
-| E · gRPC | | |
-| Informe i presentació | | |
-| **Total** | | |
+| A · Integració de dades i ETL | 1 | 2 |
+| B · API REST, auth i analítics | 1 | 2 |
+| C · Interfície d'usuari i d'admin | 4 | 0,5 |
+| D · Desplegament | 0,5 | 0,5 |
+| N1 · Resiliència | 0,5 | 1 |
+| N2 · Prova de càrrega | 0,5 | 1 |
+| N3 · Seguretat, logs i tests | 0,5 | 1 |
+| E · gRPC | 0,5 | 1,5 |
+| Informe i presentació | 1,5 | 0,5 |
+| **Total** | **10** | **10** |

@@ -1,0 +1,7 @@
+# 1 Summary
+
+WattPerWeather is a web platform that answers a simple question: **where in Catalonia is it best to install solar panels, wind turbines or small hydroelectric plants?** We analyse it county by county, for all 43 counties (*comarques*), by crossing two public sources: the **climate** (Open-Meteo: sun, wind, rain, snow and river flow) and **what is already built** (open data from ICAEN, the Generalitat's energy institute). A county with a lot of sun and few panels is a good opportunity; a county with a lot of sun that is already full of panels is a weaker one. For every county and every technology we compute an opportunity score between 0 and 1.
+
+The system is deployed with Docker Compose and has four parts: a **web application** (an interactive atlas and an admin panel), a **REST API** protected with JWT and roles, an **ingestion service** that loads the data on a schedule and a **PostgreSQL database**. The API has seven analytical endpoints (five of them combine both sources) and every response states how complete and how recent its data is. The platform is designed to **keep working when an external source fails**: retries with growing waits, a circuit breaker, stored data and a `/health` endpoint that reports the state of each source. We tested it with a failure scenario and with a load test with 10 and 50 users. As an optional module, the ingestion is a separate service that talks to the API over gRPC.
+
+The scores are a **guide to compare counties**, not an investment study: we have no costs, land data or grid connection data.

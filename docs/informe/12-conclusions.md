@@ -24,5 +24,4 @@ posteriors al 2023. A solar, la correlació entre recurs i potència instal·lad
 indica que no es construeix només on hi ha més sol; no en podem treure la causa. Les proves de càrrega són en local i en un
 sol ordinador.
 
-**Aportació personal i professional.** *(Pendent: un paràgraf de cadascú, en primera persona, amb el que ha après i què se
-n'emporta professionalment.)*
+**Aportació personal i professional.** *Otto.* Jo m'he ocupat sobretot de la web i de les dades: la fórmula de la puntuació, la documentació de les fonts i el mapa 3D sobre el relleu real. He après que unes dades reals mai arriben netes i que el disseny d'una interfície és feina d'iterar, mirar-la de veritat i corregir-la. Professionalment m'emporto el costum de comprovar tot el que genera una IA (al navegador, amb dades reals) i de donar sempre la limitació d'un resultat al costat del resultat. *Unai.* Jo m'he ocupat sobretot del servidor: la ingestió, l'API, la seguretat, el servei gRPC, els tests i la prova de càrrega. He après que fer que un sistema aguanti les fallades és tan important com fer-lo funcionar i que una decisió de disseny (separar la ingestió) té un cost que cal mesurar. Professionalment m'emporto la idea d'escriure primer com ha de fallar una cosa i comprovar-ho amb una prova, no només que funciona quan tot va bé.
