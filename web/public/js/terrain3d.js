@@ -5,10 +5,10 @@ import * as THREE from "/vendor/three/three.module.min.js";
 import { OrbitControls } from "/vendor/three/OrbitControls.js";
 import { NO_DATA_COLOUR, rampColour } from "./iso.js";
 import { CITIES, RIVERS } from "./places.js";
-import { loadTerrain, paintBase, V_EXAG } from "./terrain-data.js";
+import { loadTerrain, paintBase, paintNormals } from "./terrain-data.js";
 
 const DEG = Math.PI / 180;
-const COL_MAX = 15;                // column height (km on the model) for a score of 1
+const COL_MAX = 27;                // column height (km on the model) for a score of 1
 const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 export function webglAvailable() {
@@ -144,26 +144,32 @@ export async function createTerrainScene(host, geojson, {
     pos.setY(k, T.yOf(T.heights[gz * T.W + gx]));
   }
   geometry.computeVertexNormals();
-  let base = paintBase(T, themeName);
+  const texSize = window.innerWidth < 900 ? 1536 : 2048;
+  let base = paintBase(T, themeName, texSize);
   const compose = document.createElement("canvas");
   compose.width = base.width; compose.height = base.height;
   const cctx = compose.getContext("2d");
   const texture = new THREE.CanvasTexture(compose);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const terrainMat = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.96, metalness: 0 });
+  const normalTex = new THREE.CanvasTexture(paintNormals(T));
+  normalTex.anisotropy = texture.anisotropy;
+  const terrainMat = new THREE.MeshStandardMaterial({ map: texture, normalMap: normalTex, normalScale: new THREE.Vector2(1, 1), roughness: 0.93, metalness: 0 });
   const terrain = new THREE.Mesh(geometry, terrainMat);
   scene.add(terrain);
 
   // slab sides: a clean cut through the model
-  const skirtMat = new THREE.MeshStandardMaterial({ color: 0x2a3a45, roughness: 1 });
-  const skirtPositions = []; const skirtNormals = [];
+  const skirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, vertexColors: true });
+  const skirtPositions = []; const skirtNormals = []; const skirtColours = [];
   const FLOOR = -4.2;
   const edge = (pts, nx, nz) => {
     for (let i = 0; i < pts.length - 1; i += 1) {
       const [x0, y0, z0] = pts[i]; const [x1, y1, z1] = pts[i + 1];
       skirtPositions.push(x0, y0, z0, x0, FLOOR, z0, x1, y1, z1, x1, y1, z1, x0, FLOOR, z0, x1, FLOOR, z1);
       for (let n = 0; n < 6; n += 1) skirtNormals.push(nx, 0, nz);
+      const top = (y) => (y < -0.02 ? [0.36, 0.55, 0.66] : [0.74, 0.76, 0.7]);    // the cut shows the sea in blue and the land in stone
+      const [t0, t1] = [top(y0), top(y1)]; const dark = [0.1, 0.14, 0.17];
+      skirtColours.push(...t0, ...dark, ...t1, ...t1, ...dark, ...dark);
     }
   };
   const hx = T.widthKm / 2; const hz = T.heightKm / 2;
@@ -180,8 +186,19 @@ export async function createTerrainScene(host, geojson, {
   const skirtGeo = new THREE.BufferGeometry();
   skirtGeo.setAttribute("position", new THREE.Float32BufferAttribute(skirtPositions, 3));
   skirtGeo.setAttribute("normal", new THREE.Float32BufferAttribute(skirtNormals, 3));
+  skirtGeo.setAttribute("color", new THREE.Float32BufferAttribute(skirtColours, 3));
   skirtMat.side = THREE.DoubleSide;
   scene.add(new THREE.Mesh(skirtGeo, skirtMat));
+  const shadowTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"); const grad = g.createRadialGradient(64, 64, 20, 64, 64, 64);
+    grad.addColorStop(0, "rgba(0,0,0,.55)"); grad.addColorStop(0.6, "rgba(0,0,0,.2)"); grad.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  })();
+  const shadowPlate = new THREE.Mesh(new THREE.PlaneGeometry(T.widthKm * 1.5, T.heightKm * 1.5), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, opacity: 0.5 }));
+  shadowPlate.rotation.x = -Math.PI / 2; shadowPlate.position.y = FLOOR - 0.15;
+  scene.add(shadowPlate);
 
   // ---- counties
   const counties = geojson.features.map((f) => prepareCounty(f, T)).sort((a, b) => a.name.localeCompare(b.name, "ca"));
@@ -195,16 +212,49 @@ export async function createTerrainScene(host, geojson, {
     c.col = new THREE.Mesh(colGeo, mat);
     c.col.userData.code = c.code;
     c.base = T.groundY(c.x, c.z);
-    const r = Math.max(2.1, Math.min(4.6, Math.sqrt(c.areaKm2) / 6.5));
+    const r = Math.max(1.5, Math.min(3.0, Math.sqrt(c.areaKm2) / 9.5));
     c.r = r;
     c.col.position.set(c.x, c.base - 0.2, c.z);
     c.col.scale.set(r, 0.01, r);
     c.col.rotation.y = Math.PI / 6;
-    const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.2, r * 1.75, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const halo = new THREE.Mesh(new THREE.RingGeometry(r * 1.5, r * 2.3, 36), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
     halo.rotation.x = -Math.PI / 2;
     halo.position.set(c.x, c.base + 0.12, c.z);
     c.halo = halo;
     columns.add(c.col, halo);
+  });
+
+  // ---- walls: a glowing curtain along each county border, as high as its score
+  const wallVertex = "attribute float t; attribute float baseY; uniform float uH; varying float vT; void main(){ vT = t; vec3 p = position; p.y = baseY + t * uH; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }";
+  const wallFragment = "uniform vec3 uColor; uniform float uA; varying float vT; void main(){ float a = mix(0.07, 0.6, pow(vT, 1.6)); float rim = smoothstep(0.94, 1.0, vT); gl_FragColor = vec4(mix(uColor, vec3(1.0), rim * 0.5), clamp((a + rim * 0.7) * uA, 0.0, 1.0)); gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(1.0 / 2.2)); }";
+  counties.forEach((c) => {
+    const verts = []; const ts = []; const bases = []; const idx = [];
+    c.rings.forEach((poly) => poly.forEach((ring) => {
+      const pts = [];
+      for (let i = 0; i < ring.length; i += 1) {
+        const [a, b] = [ring[i], ring[(i + 1) % ring.length]];
+        const [ax, az] = T.toWorld(a[0], a[1]); const [bx, bz] = T.toWorld(b[0], b[1]);
+        const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 1.6));
+        for (let k = 0; k < n; k += 1) pts.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+      }
+      const start = verts.length / 3;
+      pts.forEach(([x, z], i) => {
+        const y = T.groundY(x, z);
+        verts.push(x, y, z, x, y, z); ts.push(0, 1); bases.push(y, y);
+        const k = start + i * 2; const nxt = start + ((i + 1) % pts.length) * 2;
+        idx.push(k, k + 1, nxt, k + 1, nxt + 1, nxt);
+      });
+    }));
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(verts, 3));
+    g.setAttribute("t", new THREE.Float32BufferAttribute(ts, 1));
+    g.setAttribute("baseY", new THREE.Float32BufferAttribute(bases, 1));
+    g.setIndex(idx);
+    c.wallMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: wallVertex, fragmentShader: wallFragment,
+      uniforms: { uH: { value: 0.01 }, uColor: { value: new THREE.Color(0xffffff) }, uA: { value: 0.7 } } });
+    c.wall = new THREE.Mesh(g, c.wallMat);
+    c.wall.frustumCulled = false; c.wall.renderOrder = 3;
+    scene.add(c.wall);
   });
 
   // ---- glyphs: turbines and solar farms placed inside each county
@@ -285,7 +335,7 @@ export async function createTerrainScene(host, geojson, {
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.4 }, uColor: { value: new THREE.Color(0x7cc8ff) } },
     vertexShader: "attribute float along; varying float vU; void main(){ vU = along; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-    fragmentShader: "uniform float uTime; uniform float uOpacity; uniform vec3 uColor; varying float vU; void main(){ float f = fract(vU / 14.0 - uTime * 0.28); float a = smoothstep(0.0,0.18,f) * smoothstep(0.78,0.42,f); gl_FragColor = vec4(uColor, (0.38 + 0.62 * a) * uOpacity); }",
+    fragmentShader: "uniform float uTime; uniform float uOpacity; uniform vec3 uColor; varying float vU; void main(){ float f = fract(vU / 14.0 - uTime * 0.28); float a = smoothstep(0.0,0.18,f) * smoothstep(0.78,0.42,f); gl_FragColor = vec4(uColor, (0.38 + 0.62 * a) * uOpacity); gl_FragColor.rgb = pow(gl_FragColor.rgb, vec3(1.0 / 2.2)); }",
   });
   const riverGroup = new THREE.Group();
   RIVERS.forEach((river) => {
@@ -344,6 +394,16 @@ export async function createTerrainScene(host, geojson, {
     labelLayer.appendChild(c.label);
   });
 
+  const GEO = [["França", 2.1, 43.3], ["Andorra", 1.58, 42.54], ["Aragó", -0.3, 41.9], ["País Valencià", -0.25, 40.05], ["Mar Mediterrània", 3.85, 40.95]];
+  const geo = GEO.map(([name, lon, lat]) => {
+    const node = document.createElement("div");
+    node.className = `m3-geo${name === "Andorra" ? " tiny" : ""}${name.startsWith("Mar") ? " sea" : ""}`;
+    node.textContent = name;
+    labelLayer.appendChild(node);
+    const [x, z] = T.toWorld(lon, lat);
+    return { node, x, z, y: T.groundY(x, z) + 0.8 };
+  });
+
   // ---- paint: base picture + county colours + outlines, redrawn only when something changes
   let paintDirty = true;
   let tech = "all";
@@ -354,16 +414,23 @@ export async function createTerrainScene(host, geojson, {
     return path;
   };
   counties.forEach((c) => { c.path = countyPath(c); });
+  const outsidePath = new Path2D();
+  outsidePath.rect(0, 0, compose.width, compose.height);
+  counties.forEach((c) => outsidePath.addPath(c.path));
   function paint() {
     const dark = themeName === "dark";
     cctx.globalAlpha = 1;
     cctx.drawImage(base, 0, 0);
-    // veil outside Catalonia so the 43 counties stand out
-    const outside = new Path2D();
-    outside.rect(0, 0, compose.width, compose.height);
-    counties.forEach((c) => outside.addPath(c.path));
-    cctx.fillStyle = dark ? "rgba(6,12,18,.5)" : "rgba(238,241,238,.42)";
-    cctx.fill(outside, "evenodd");
+    // everything that is not Catalonia loses its colour and is veiled, so the 43 counties stand out
+    cctx.save();
+    cctx.clip(outsidePath, "evenodd");
+    cctx.globalCompositeOperation = "saturation";
+    cctx.globalAlpha = 0.93; cctx.fillStyle = "#808080";
+    cctx.fillRect(0, 0, compose.width, compose.height);
+    cctx.globalCompositeOperation = "source-over"; cctx.globalAlpha = 1;
+    cctx.fillStyle = dark ? "rgba(6,12,18,.4)" : "rgba(244,246,243,.34)";
+    cctx.fillRect(0, 0, compose.width, compose.height);
+    cctx.restore();
     const anySel = counties.some((c) => c.sel > 0.01);
     counties.forEach((c) => {
       const lift = Math.max(c.hover * 0.6, c.sel);
@@ -376,6 +443,14 @@ export async function createTerrainScene(host, geojson, {
     cctx.strokeStyle = dark ? "rgba(235,244,248,.62)" : "rgba(255,255,255,.9)";
     cctx.lineWidth = 2.2;
     counties.forEach((c) => cctx.stroke(c.path));
+    // the outer border of Catalonia: a halo and a crisp line, only on the outside
+    cctx.save();
+    cctx.clip(outsidePath, "evenodd");
+    cctx.strokeStyle = dark ? "rgba(252,221,9,.3)" : "rgba(255,255,255,.8)"; cctx.lineWidth = 18;
+    counties.forEach((c) => cctx.stroke(c.path));
+    cctx.strokeStyle = dark ? "rgba(252,221,9,.95)" : "rgba(20,35,44,.78)"; cctx.lineWidth = 5.5;
+    counties.forEach((c) => cctx.stroke(c.path));
+    cctx.restore();
     counties.filter((c) => c.hover > 0.05 || c.sel > 0.05).forEach((c) => {
       cctx.strokeStyle = dark ? "#fcdd09" : "#14232c";
       cctx.globalAlpha = Math.min(1, Math.max(c.hover * 0.8, c.sel));
@@ -397,7 +472,7 @@ export async function createTerrainScene(host, geojson, {
     target.sky.set(p.sky); target.ground.set(p.ground); target.hemi = p.hemi * (themeName === "dark" ? 0.8 : 1);
     target.bg.set(SKY[themeName][todName]); target.lights = themeName === "dark" ? Math.max(p.lights, 0.45) : p.lights;
     if (instant) { live.sun.copy(target.sun); live.sunColour.copy(target.sunColour); live.power = target.power; live.sky.copy(target.sky); live.ground.copy(target.ground); live.hemi = target.hemi; live.bg.copy(target.bg); live.lights = target.lights; }
-    skirtMat.color.set(themeName === "dark" ? 0x16222b : 0x2c3d49);
+    skirtMat.color.set(themeName === "dark" ? 0x6f8791 : 0xffffff);
   }
   function stepLights(k) {
     live.sun.lerp(target.sun, k).normalize(); live.sunColour.lerp(target.sunColour, k); live.power += (target.power - live.power) * k;
@@ -439,7 +514,9 @@ export async function createTerrainScene(host, geojson, {
   function flyTo({ centre, dist, polar, azimuth }, ms = 900) {
     tmp.copy(camera.position).sub(controls.target);
     sph.setFromVector3(tmp);
-    tween = { t0: performance.now(), ms, from: { c: controls.target.clone(), d: sph.radius, p: sph.phi, a: sph.theta },
+    const trip = controls.target.distanceTo(centre ?? controls.target);
+    ms += Math.min(700, trip * 2.6);
+    tween = { t0: performance.now(), ms, bump: Math.min(160, trip * 0.5), from: { c: controls.target.clone(), d: sph.radius, p: sph.phi, a: sph.theta },
       to: { c: centre ?? controls.target.clone(), d: dist ?? sph.radius, p: polar ?? sph.phi, a: azimuth ?? sph.theta } };
   }
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
@@ -450,7 +527,7 @@ export async function createTerrainScene(host, geojson, {
     tmp.lerpVectors(tween.from.c, tween.to.c, e);
     // shortest way round for the azimuth
     let da = tween.to.a - tween.from.a; da = Math.atan2(Math.sin(da), Math.cos(da));
-    placeCamera(tmp, lerp(tween.from.d, tween.to.d), lerp(tween.from.p, tween.to.p), tween.from.a + da * e);
+    placeCamera(tmp, lerp(tween.from.d, tween.to.d) + Math.sin(Math.PI * e) * tween.bump, lerp(tween.from.p, tween.to.p), tween.from.a + da * e);
     if (t >= 1) tween = null;
   }
 
@@ -529,6 +606,13 @@ export async function createTerrainScene(host, geojson, {
   const showLabel = (c) => c.leader || c === hovered || c === selected;
   function placeLabels() {
     const w = host.clientWidth; const h = host.clientHeight;
+    const far = Math.max(0, Math.min(1, (camera.position.distanceTo(controls.target) - 150) / 140));
+    geo.forEach((g) => {
+      v3.set(g.x, g.y, g.z).project(camera);
+      const visible = v3.z < 1 && Math.abs(v3.x) < 1.05 && Math.abs(v3.y) < 1.05;
+      g.node.style.opacity = visible ? String(far * 0.8) : "0";
+      g.node.style.transform = `translate(${((v3.x + 1) / 2) * w}px, ${((1 - v3.y) / 2) * h}px) translate(-50%, -50%)`;
+    });
     counties.forEach((c) => {
       const on = showLabel(c) && c.has;
       if (!on) { if (c.label.dataset.on) { c.label.style.opacity = "0"; c.label.dataset.on = ""; } return; }
@@ -556,10 +640,12 @@ export async function createTerrainScene(host, geojson, {
     const k = 1 - Math.exp(-dt * 6);
     let moving = false;
     counties.forEach((c) => {
-      const goal = c.vt === null ? 0 : c.vt;
-      const dv = goal - c.v;
-      if (Math.abs(dv) > 0.0008) { c.v += dv * (1 - Math.exp(-dt * 5.5)); moving = true; } else c.v = goal;
-      for (let i = 0; i < 3; i += 1) { const d = c.rgbT[i] - c.rgb[i]; if (Math.abs(d) > 0.4) { c.rgb[i] += d * k; moving = true; } else c.rgb[i] = c.rgbT[i]; }
+      if (c.hold > 0) { c.hold -= dt; moving = true; } else {
+        const goal = c.vt === null ? 0 : c.vt;
+        const dv = goal - c.v;
+        if (Math.abs(dv) > 0.0008) { c.v += dv * (1 - Math.exp(-dt * 4.2)); moving = true; } else c.v = goal;
+        for (let i = 0; i < 3; i += 1) { const d = c.rgbT[i] - c.rgb[i]; if (Math.abs(d) > 0.4) { c.rgb[i] += d * k; moving = true; } else c.rgb[i] = c.rgbT[i]; }
+      }
       const dh = c.hoverT - c.hover; if (Math.abs(dh) > 0.01) { c.hover += dh * (1 - Math.exp(-dt * 12)); moving = true; } else c.hover = c.hoverT;
       const ds = c.selT - c.sel; if (Math.abs(ds) > 0.01) { c.sel += ds * (1 - Math.exp(-dt * 9)); moving = true; } else c.sel = c.selT;
       const ts = c.turbineT ?? 0; if (Math.abs(ts - c.turbineS) > 0.01) { c.turbineS += (ts - c.turbineS) * k; glyphsDirty = true; } else if (c.turbineS !== ts) { c.turbineS = ts; glyphsDirty = true; }
@@ -571,9 +657,12 @@ export async function createTerrainScene(host, geojson, {
       c.col.visible = c.has;
       const colour = `rgb(${Math.round(c.rgb[0])},${Math.round(c.rgb[1])},${Math.round(c.rgb[2])})`;
       if (c.colourCache !== colour) {
-        c.col.material.color.set(colour); c.col.material.emissive.set(colour); c.halo.material.color.set(colour); c.colourCache = colour;
+        c.col.material.color.set(colour); c.col.material.emissive.set(colour); c.halo.material.color.set(colour); c.wallMat.uniforms.uColor.value.set(colour); c.colourCache = colour;
       }
       c.col.material.emissiveIntensity = 0.28 + Math.max(c.hover * 0.45, c.sel * 0.55);
+      c.wallMat.uniforms.uH.value = c.has ? Math.max(0.8, c.v * COL_MAX * 0.86) : 0.01;
+      c.wallMat.uniforms.uA.value = 0.6 + Math.max(c.hover * 0.4, c.sel * 0.4);
+      c.wall.visible = c.has;
       c.halo.material.opacity = c.has ? Math.max(c.hover * 0.55, c.sel * (0.55 + 0.25 * Math.sin(clockT * 3.2)), 0.14) : 0;
     });
     if (moving) paintDirty = true;
@@ -600,7 +689,9 @@ export async function createTerrainScene(host, geojson, {
     /** values: {code: 0..1 | null}; glyphs: {code: "solar" | "wind" | "hydro"} */
     setValues(values, { tech: techName = "all", glyphs = {}, animate = true } = {}) {
       tech = techName;
+      const xs = counties.map((c) => c.x); const minX = Math.min(...xs); const spanX = Math.max(...xs) - minX || 1;
       counties.forEach((c) => {
+        c.hold = animate ? ((c.x - minX) / spanX) * 0.4 : 0;     // a wave from west to east
         const value = values[c.code] ?? null;
         c.has = value !== null;
         c.vt = value;
@@ -655,7 +746,7 @@ export async function createTerrainScene(host, geojson, {
     setTimeOfDay(name) { todName = SUN[name] ? name : "noon"; host.dataset.tod = todName; applyPreset(false); },
     setTheme(name) {
       themeName = name === "dark" ? "dark" : "light";
-      base = paintBase(T, themeName);
+      base = paintBase(T, themeName, texSize);
       paintDirty = true; applyPreset(false);
     },
     get timeOfDay() { return todName; },

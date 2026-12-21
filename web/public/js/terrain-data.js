@@ -56,6 +56,7 @@ function shadeGrids(t) {
   const { W, H, heights } = t;
   const hill = new Float32Array(W * H);
   const cavity = new Float32Array(W * H);
+  const slopeGrid = new Float32Array(W * H);
   const zenith = (50 * Math.PI) / 180;
   const azimuth = (315 * Math.PI) / 180;
   const cell = t.cellKm * 1000;
@@ -86,6 +87,7 @@ function shadeGrids(t) {
       const dzdx = ((heights[k + 1] - heights[k - 1]) / (2 * cell)) * zf;
       const dzdy = ((heights[k + W] - heights[k - W]) / (2 * cell)) * zf;
       const slope = Math.atan(Math.hypot(dzdx, dzdy));
+      slopeGrid[k] = Math.min(1, Math.hypot(dzdx, dzdy) / zf / 0.85);   // real rise over run, 1 = very steep
       const aspect = Math.atan2(dzdy, -dzdx);
       hill[k] = Math.max(0, Math.cos(zenith) * Math.cos(slope) + Math.sin(zenith) * Math.sin(slope) * Math.cos(azimuth - aspect));
       cavity[k] = Math.max(-1, Math.min(1, (heights[k] - blur[k]) / 160)); // negative in valleys, positive on ridges
@@ -93,6 +95,7 @@ function shadeGrids(t) {
   }
   t.hill = hill;
   t.cavity = cavity;
+  t.slope = slopeGrid;
 }
 
 // ------------------------------------------------------------------ base picture
@@ -125,10 +128,40 @@ function colourAt(stops, e, out) {
 }
 
 const cache = {};
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mix = (a, b, f) => a + (b - a) * f;
+const ROCK = { light: [152, 146, 132], dark: [112, 115, 111] };
+const GREEN = { light: [168, 196, 146], dark: [52, 72, 58] };
+
+/** Tangent-space normal map of the relief at full grid resolution: the fine detail does not depend on the mesh. */
+export function paintNormals(t) {
+  cache.normals ??= (() => {
+    const { W, H, heights } = t;
+    const canvas = document.createElement("canvas");
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext("2d");
+    const image = ctx.createImageData(W, H);
+    const cell = t.cellKm * 1000;
+    const at = (x, y) => { const e = heights[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))]; return e >= 0 ? e : e * 0.16; };
+    for (let y = 0; y < H; y += 1) {
+      for (let x = 0; x < W; x += 1) {
+        const sx = ((at(x + 1, y) - at(x - 1, y)) / (2 * cell)) * V_EXAG * 1.15;
+        const sy = ((at(x, y + 1) - at(x, y - 1)) / (2 * cell)) * V_EXAG * 1.15;   // rows run southwards
+        const inv = 1 / Math.hypot(sx, sy, 1);
+        const p = (y * W + x) * 4;
+        image.data[p] = (-sx * inv * 0.5 + 0.5) * 255; image.data[p + 1] = (sy * inv * 0.5 + 0.5) * 255; image.data[p + 2] = (inv * 0.5 + 0.5) * 255; image.data[p + 3] = 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    return canvas;
+  })();
+  return cache.normals;
+}
 
 /** Canvas with the terrain painted for a theme ("light" | "dark"). Built once per theme and shared. */
 export function paintBase(t, theme, size = 1536) {
-  cache[theme] ??= (() => {
+  const key = `${theme}-${size}`;
+  cache[key] ??= (() => {
     const tint = TINTS[theme];
     const TW = size;
     const TH = Math.round((size * t.H) / t.W);
@@ -137,6 +170,7 @@ export function paintBase(t, theme, size = 1536) {
     const ctx = canvas.getContext("2d");
     const image = ctx.createImageData(TW, TH);
     const rgb = [0, 0, 0];
+    const rock = ROCK[theme]; const green = GREEN[theme];
     for (let j = 0; j < TH; j += 1) {
       const v = j / (TH - 1);
       for (let i = 0; i < TW; i += 1) {
@@ -144,17 +178,29 @@ export function paintBase(t, theme, size = 1536) {
         const e = sample(t, t.heights, u, v);
         const land = e >= 0;
         colourAt(land ? tint.land : tint.sea, e, rgb);
+        let r = rgb[0]; let g = rgb[1]; let b = rgb[2];
         const hs = sample(t, t.hill, u, v);
         const cv = sample(t, t.cavity, u, v);
+        if (land) {
+          const sl = sample(t, t.slope, u, v);
+          const veg = smooth(-20, 80, e) * (1 - smooth(900, 1700, e)) * (1 - smooth(0.2, 0.55, sl)) * (0.35 + 0.35 * Math.max(0, -cv));   // lowland and valley floors turn green
+          r = mix(r, green[0], veg); g = mix(g, green[1], veg); b = mix(b, green[2], veg);
+          const bare = smooth(0.34, 0.8, sl) * (0.55 + 0.35 * smooth(300, 1500, e));                    // steep ground is rock
+          r = mix(r, rock[0], bare); g = mix(g, rock[1], bare); b = mix(b, rock[2], bare);
+        } else {
+          const foam = smooth(-26, -0.5, e);                                                             // shallow coastal water is lighter
+          const f = foam * (theme === "dark" ? 0.32 : 0.5);
+          r = mix(r, 224, f); g = mix(g, 242, f); b = mix(b, 246, f);
+        }
         const [lo, hi] = land ? tint.shadeLand : tint.shadeSea;
         let m = lo + (hi - lo) * Math.min(1, hs * 1.25);
         m *= 1 + (land ? 0.16 : 0.05) * cv;
         const p = (j * TW + i) * 4;
-        image.data[p] = rgb[0] * m; image.data[p + 1] = rgb[1] * m; image.data[p + 2] = rgb[2] * m; image.data[p + 3] = 255;
+        image.data[p] = r * m; image.data[p + 1] = g * m; image.data[p + 2] = b * m; image.data[p + 3] = 255;
       }
     }
     ctx.putImageData(image, 0, 0);
     return canvas;
   })();
-  return cache[theme];
+  return cache[key];
 }

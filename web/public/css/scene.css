@@ -87,3 +87,8 @@
 .m3-label::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 8px; height: 8px; background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px; box-shadow: 2px 2px 3px -2px rgba(20, 35, 44, .5); }
 .m3-label.is-sel { background: var(--ink, #14232c); color: var(--surface, #fff); }
 .m3-label.is-sel span { color: #fcdd09; }
+.m3-geo { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 300ms ease; white-space: nowrap; will-change: transform;
+  font-family: var(--font-display); font-weight: 700; font-size: .86rem; letter-spacing: .32em; text-transform: uppercase; color: var(--ink, #14232c); opacity: 0;
+  text-shadow: 0 0 10px var(--sky, #fff), 0 0 3px var(--sky, #fff); mix-blend-mode: normal; }
+.m3-geo.sea { font-style: italic; letter-spacing: .22em; font-weight: 600; color: var(--ink-2, #3d505b); }
+.m3-geo.tiny { font-size: .62rem; letter-spacing: .18em; }
