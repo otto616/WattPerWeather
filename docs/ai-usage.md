@@ -82,7 +82,7 @@ directament.)*
 
 ## Part de l'Otto: web, mapa, documentació i diapositives
 
-*(Cada persona omple només la seva part. La versió completa i redactada és a [informe/09-us-de-ia.md](informe/09-us-de-ia.md).)*
+*(Cada persona omple només la seva part. La versió completa i redactada és a l'informe: [entrega/Informe-WattPerWeather-EN.pdf](../entrega/Informe-WattPerWeather-EN.pdf).)*
 
 **Eines:** Claude Code (aplicació d'escriptori), model Claude Sonnet 5.5. També skills de disseny d'interfícies i
 una eina de diapositives.

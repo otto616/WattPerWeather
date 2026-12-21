@@ -88,4 +88,4 @@ step (`fallback`). The step still counts as failed, so the run stays `partial` a
 visible in `/etl/icaen/results` and `/health`. Tests: `test_self_consumption_403_*` in `tests/test_etl.py`.
 
 If `docker compose stop` answers `permission denied` (snap Docker with AppArmor), see the
-note in [ESTAT.md](ESTAT.md).
+note: this is the snap Docker AppArmor, not the project; `sudo aa-remove-unknown` or restarting Docker may fix it (not tested here). Meanwhile a new `COMPOSE_PROJECT_NAME` and other ports avoid having to stop anything.
