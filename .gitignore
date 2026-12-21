@@ -227,3 +227,4 @@ __marimo__/
 backend/wpw_proto/
 loadtest/results/*.csv.tmp
 .DS_Store
+dist-pdf/
