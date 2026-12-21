@@ -95,11 +95,11 @@ def report(out: Path):
 
 
 def notes(out: Path):
-    html = md_html((ROOT / "docs" / "NOTES-OTTO.md").read_text(encoding="utf-8"))
+    html = md_html((ROOT / "docs" / "GUIO-PRESENTACIO.md").read_text(encoding="utf-8"))
     html = html.replace("<h1>", '<h1 class="first">', 1)
     page = out / "notes.html"
-    page.write_text(f"<!doctype html><meta charset='utf-8'><style>{DOC_CSS % {'header': 'Notes de la presentació (Otto)'}}</style>{html}", encoding="utf-8")
-    chrome_pdf(page, out / "Notes-i-preguntes-Otto.pdf")
+    page.write_text(f"<!doctype html><meta charset='utf-8'><style>{DOC_CSS % {'header': 'Guió de la presentació'}} h1 {{ page-break-before: auto; }} h1:nth-of-type(n+3) {{ page-break-before: always; }} h2 {{ page-break-after: avoid; }}</style>{html}", encoding="utf-8")
+    chrome_pdf(page, out / "Guio-i-preguntes-WattPerWeather.pdf")
 
 
 def connector(match):
